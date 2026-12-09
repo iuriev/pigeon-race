@@ -6,9 +6,22 @@ export interface RaceDef {
 }
 
 export type TimerEvent =
-  | { type: 'arrival'; timerId: string; seq: number; raceId: string; ring: string; clock: number }
+  | {
+      type: 'arrival';
+      timerId: string;
+      seq: number;
+      raceId: string;
+      ring: string;
+      clock: number;
+    }
   | { type: 'power_on'; timerId: string; seq: number; clock: number }
-  | { type: 'clock_check'; timerId: string; seq: number; clock: number; trueTime: number };
+  | {
+      type: 'clock_check';
+      timerId: string;
+      seq: number;
+      clock: number;
+      trueTime: number;
+    };
 
 export interface RingReplacement {
   oldRing: string;

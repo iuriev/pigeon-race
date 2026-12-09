@@ -16,6 +16,7 @@ export function denoise(x: number): number {
  * Input must be finite and non-negative (speeds); non-finite input throws RangeError.
  */
 export function roundHalfUp2(x: number): number {
-  if (!Number.isFinite(x)) throw new RangeError(`roundHalfUp2: non-finite input ${x}`);
+  if (!Number.isFinite(x))
+    throw new RangeError(`roundHalfUp2: non-finite input ${x}`);
   return shift(Math.round(shift(denoise(x), 2)), -2);
 }

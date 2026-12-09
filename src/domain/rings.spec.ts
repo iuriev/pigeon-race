@@ -41,10 +41,19 @@ describe('buildRingIndex', () => {
       { oldRing: 'B', newRing: 'D' },
     ];
     const perms = (a: typeof base): (typeof base)[] =>
-      a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
+      a.length <= 1
+        ? [a]
+        : a.flatMap((x, i) =>
+            perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]),
+          );
     for (const p of perms(base)) {
       const idx = buildRingIndex(p);
-      expect(['A', 'B', 'C', 'D'].map((r) => idx.birdOf(r))).toEqual(['A', 'A', 'C', 'A']);
+      expect(['A', 'B', 'C', 'D'].map((r) => idx.birdOf(r))).toEqual([
+        'A',
+        'A',
+        'C',
+        'A',
+      ]);
     }
   });
 });

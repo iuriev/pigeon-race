@@ -10,7 +10,8 @@ export function buildRingIndex(reps: RingReplacement[]): RingIndex {
 
   const find = (r: string): string => {
     let root = r;
-    while ((parent.get(root) ?? root) !== root) root = parent.get(root) as string;
+    while ((parent.get(root) ?? root) !== root)
+      root = parent.get(root) as string;
     let cur = r;
     while (cur !== root) {
       const next = parent.get(cur) as string;

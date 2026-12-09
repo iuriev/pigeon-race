@@ -1,12 +1,23 @@
 import { buildTimerClocks, type TimerClock } from './clock.js';
 import { cmp } from './compare.js';
 import { checkTimerIntegrity } from './integrity.js';
-import { inferTimerLofts, timerLoftFor, uniqueArrivals, type Arrival, type LoftTier } from './lofts.js';
+import {
+  inferTimerLofts,
+  timerLoftFor,
+  uniqueArrivals,
+  type Arrival,
+  type LoftTier,
+} from './lofts.js';
 import { buildRingIndex } from './rings.js';
 import { denoise, roundHalfUp2 } from './rounding.js';
 import type { RaceDef, RingReplacement, TimerEvent } from './types.js';
 
-export type EntryStatus = 'finished' | 'pending_clock_check' | 'not_arrived' | 'ambiguous' | 'invalid_entry';
+export type EntryStatus =
+  | 'finished'
+  | 'pending_clock_check'
+  | 'not_arrived'
+  | 'ambiguous'
+  | 'invalid_entry';
 
 export interface Finish {
   timerId: string;
@@ -69,7 +80,8 @@ class KnownTimes {
     for (const p of sorted) this.prefixMax.push((max = Math.max(max, p.time)));
     this.suffixMin = new Array<number>(sorted.length);
     let min = Infinity;
-    for (let i = sorted.length - 1; i >= 0; i--) this.suffixMin[i] = min = Math.min(min, sorted[i].time);
+    for (let i = sorted.length - 1; i >= 0; i--)
+      this.suffixMin[i] = min = Math.min(min, sorted[i].time);
   }
 
   /** First index whose seq is > s (strict) or >= s (non-strict). */
@@ -108,7 +120,12 @@ interface TimerWalk {
  * known time > release is the finish. Unknown-time candidates before it are collected; whether they
  * block is decided later against the best finish across timers.
  */
-function walkTimer(candidates: Arrival[], clock: TimerClock, releaseAt: number, tier: LoftTier): TimerWalk {
+function walkTimer(
+  candidates: Arrival[],
+  clock: TimerClock,
+  releaseAt: number,
+  tier: LoftTier,
+): TimerWalk {
   const unknownSeqs: number[] = [];
   for (const a of candidates) {
     const offset = clock.offsetFor(a.seq);
@@ -136,7 +153,8 @@ function walkTimer(candidates: Arrival[], clock: TimerClock, releaseAt: number, 
 }
 
 /** Spec §6.5: exact (unrounded) speed in m/min; ms precision. */
-const exactSpeed = (distanceM: number, flightMs: number): number => (distanceM * 60000) / flightMs;
+const exactSpeed = (distanceM: number, flightMs: number): number =>
+  (distanceM * 60000) / flightMs;
 
 /** Spec §6.5; null when the speed is not a finite number (absurd distance). */
 function speedOf(distanceM: number, flightMs: number): number | null {
@@ -150,10 +168,15 @@ function speedOf(distanceM: number, flightMs: number): number | null {
  * Pure function of its arguments. `clockToleranceMs` (spec §7, `CLOCK_TOLERANCE_MS`) only sets
  * `finish.timerSuspicious`; it never affects statuses, finishes or speeds.
  */
-export function computeRaceReport(input: RaceInput, clockToleranceMs: number): RaceReport {
+export function computeRaceReport(
+  input: RaceInput,
+  clockToleranceMs: number,
+): RaceReport {
   const { race } = input;
   const rings = buildRingIndex(input.ringReplacements);
-  const arrivals = uniqueArrivals(input.timerEvents.filter((e): e is Arrival => e.type === 'arrival'));
+  const arrivals = uniqueArrivals(
+    input.timerEvents.filter((e): e is Arrival => e.type === 'arrival'),
+  );
   // input.race goes last so it is the definition used for its raceId
   const inferred = inferTimerLofts([...input.allRaces, race], arrivals, rings);
   const clocks = buildTimerClocks(input.timerEvents);
@@ -167,10 +190,18 @@ export function computeRaceReport(input: RaceInput, clockToleranceMs: number): R
     byBird.set(bird, perTimer);
     pushTo(perTimer, a.timerId, a);
   }
-  for (const perTimer of byBird.values()) for (const list of perTimer.values()) list.sort((x, y) => x.seq - y.seq);
+  for (const perTimer of byBird.values())
+    for (const list of perTimer.values()) list.sort((x, y) => x.seq - y.seq);
 
-  const timerIds = [...new Set(arrivals.filter((a) => a.raceId === race.raceId).map((a) => a.timerId))].sort(cmp);
-  const timers = timerIds.map((timerId) => ({ timerId, ...timerLoftFor(timerId, race, inferred) }));
+  const timerIds = [
+    ...new Set(
+      arrivals.filter((a) => a.raceId === race.raceId).map((a) => a.timerId),
+    ),
+  ].sort(cmp);
+  const timers = timerIds.map((timerId) => ({
+    timerId,
+    ...timerLoftFor(timerId, race, inferred),
+  }));
   const timerLoft = new Map(timers.map((t) => [t.timerId, t]));
 
   // Known-time points per timer; the bound index is built lazily, only for timers with unknown candidates.
@@ -180,12 +211,17 @@ export function computeRaceReport(input: RaceInput, clockToleranceMs: number): R
     if (time !== null) pushTo(pointsByTimer, a.timerId, { seq: a.seq, time });
   }
   for (const e of input.timerEvents) {
-    if (e.type === 'clock_check') pushTo(pointsByTimer, e.timerId, { seq: e.seq, time: e.trueTime });
+    if (e.type === 'clock_check')
+      pushTo(pointsByTimer, e.timerId, { seq: e.seq, time: e.trueTime });
   }
   const knownCache = new Map<string, KnownTimes>();
   const knownTimes = (timerId: string): KnownTimes => {
     let k = knownCache.get(timerId);
-    if (!k) knownCache.set(timerId, (k = new KnownTimes(pointsByTimer.get(timerId) ?? [])));
+    if (!k)
+      knownCache.set(
+        timerId,
+        (k = new KnownTimes(pointsByTimer.get(timerId) ?? [])),
+      );
     return k;
   };
 
@@ -196,7 +232,12 @@ export function computeRaceReport(input: RaceInput, clockToleranceMs: number): R
   const isSuspicious = (timerId: string): boolean => {
     let v = suspicious.get(timerId);
     if (v === undefined) {
-      v = checkTimerIntegrity(timerId, eventsByTimer.get(timerId) ?? [], clockToleranceMs).verdict === 'suspicious';
+      v =
+        checkTimerIntegrity(
+          timerId,
+          eventsByTimer.get(timerId) ?? [],
+          clockToleranceMs,
+        ).verdict === 'suspicious';
       suspicious.set(timerId, v);
     }
     return v;
@@ -210,25 +251,46 @@ export function computeRaceReport(input: RaceInput, clockToleranceMs: number): R
 
   const entries = race.entries.map(({ ring, loftId }): EntryReport => {
     const bird = rings.birdOf(ring);
-    const distanceM = Object.hasOwn(race.distancesM, loftId) ? race.distancesM[loftId] : null;
+    const distanceM = Object.hasOwn(race.distancesM, loftId)
+      ? race.distancesM[loftId]
+      : null;
     const base = { ring, loftId, distanceM, finish: null, speedMPerMin: null };
 
     // Ambiguity is checked before distance validity: a shared bird makes every entry of it
     // ambiguous regardless of its own distance (spec §6.1); only unambiguous entries can be invalid.
-    if ((entriesPerBird.get(bird) ?? 0) > 1) return { ...base, status: 'ambiguous' };
-    if (distanceM === null || !Number.isFinite(distanceM) || distanceM <= 0) return { ...base, status: 'invalid_entry' };
+    if ((entriesPerBird.get(bird) ?? 0) > 1)
+      return { ...base, status: 'ambiguous' };
+    if (distanceM === null || !Number.isFinite(distanceM) || distanceM <= 0)
+      return { ...base, status: 'invalid_entry' };
 
     const walks: { timerId: string; walk: TimerWalk }[] = [];
-    for (const [timerId, candidates] of byBird.get(bird) ?? new Map<string, Arrival[]>()) {
+    for (const [timerId, candidates] of byBird.get(bird) ??
+      new Map<string, Arrival[]>()) {
       const resolved = timerLoft.get(timerId);
       const clock = clocks.get(timerId);
-      if (!resolved || !clock || (resolved.loftId !== null && resolved.loftId !== loftId)) continue;
-      walks.push({ timerId, walk: walkTimer(candidates, clock, race.releaseAt, resolved.tier) });
+      if (
+        !resolved ||
+        !clock ||
+        (resolved.loftId !== null && resolved.loftId !== loftId)
+      )
+        continue;
+      walks.push({
+        timerId,
+        walk: walkTimer(candidates, clock, race.releaseAt, resolved.tier),
+      });
     }
 
     let best: Finish | null = null;
-    for (const { walk: { finish: f } } of walks) {
-      if (f && (!best || f.trueTime < best.trueTime || (f.trueTime === best.trueTime && cmp(f.timerId, best.timerId) < 0))) best = f;
+    for (const {
+      walk: { finish: f },
+    } of walks) {
+      if (
+        f &&
+        (!best ||
+          f.trueTime < best.trueTime ||
+          (f.trueTime === best.trueTime && cmp(f.timerId, best.timerId) < 0))
+      )
+        best = f;
     }
 
     // Spec §6.4.2–3: an unknown candidate is irrelevant if it provably happened at or before release
@@ -246,14 +308,24 @@ export function computeRaceReport(input: RaceInput, clockToleranceMs: number): R
     const speed = speedOf(distanceM, best.trueTime - race.releaseAt);
     // Spec §6.5: a non-finite speed (absurd distance) makes the entry invalid instead of failing the race.
     if (speed === null) return { ...base, status: 'invalid_entry' };
-    return { ...base, status: 'finished', finish: { ...best, timerSuspicious: isSuspicious(best.timerId) }, speedMPerMin: speed };
+    return {
+      ...base,
+      status: 'finished',
+      finish: { ...best, timerSuspicious: isSuspicious(best.timerId) },
+      speedMPerMin: speed,
+    };
   });
 
   entries.sort((a, b) => cmp(a.ring, b.ring) || cmp(a.loftId, b.loftId));
   return { raceId: race.raceId, releaseAt: race.releaseAt, entries, timers };
 }
 
-type FinishedEntry = EntryReport & { status: 'finished'; speedMPerMin: number; distanceM: number; finish: Finish };
+type FinishedEntry = EntryReport & {
+  status: 'finished';
+  speedMPerMin: number;
+  distanceM: number;
+  finish: Finish;
+};
 const isFinished = (e: EntryReport): e is FinishedEntry =>
   e.status === 'finished' &&
   e.speedMPerMin !== null &&
@@ -266,10 +338,17 @@ const isFinished = (e: EntryReport): e is FinishedEntry =>
  * (plain code-unit comparison); the speed is rounded only for output. The exact speed is recomputed
  * from the entry's distance and finish, so it never leaves this function.
  */
-export function toResults(report: RaceReport): { ring: string; speed_m_per_min: number }[] {
+export function toResults(
+  report: RaceReport,
+): { ring: string; speed_m_per_min: number }[] {
   return report.entries
     .filter(isFinished)
-    .map((e) => ({ e, exact: denoise(exactSpeed(e.distanceM, e.finish.trueTime - report.releaseAt)) }))
+    .map((e) => ({
+      e,
+      exact: denoise(
+        exactSpeed(e.distanceM, e.finish.trueTime - report.releaseAt),
+      ),
+    }))
     .sort((a, b) => b.exact - a.exact || cmp(a.e.ring, b.e.ring))
     .map(({ e }) => ({ ring: e.ring, speed_m_per_min: e.speedMPerMin }));
 }

@@ -17,9 +17,30 @@
       ],
       "distances_m": { "loft-A": 60000, "loft-B": 54000 }
     },
-    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-foreign-x", "ring": "UA-26-0102", "clock": "2026-06-01T06:45:00Z" },
-    { "type": "arrival", "timer_id": "loft-B", "seq": 2, "race_id": "R-foreign-x", "ring": "UA-26-0101", "clock": "2026-06-01T06:50:00Z" },
-    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-foreign-x", "ring": "UA-26-0101", "clock": "2026-06-01T07:00:00Z" }
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-foreign-x",
+      "ring": "UA-26-0102",
+      "clock": "2026-06-01T06:45:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 2,
+      "race_id": "R-foreign-x",
+      "ring": "UA-26-0101",
+      "clock": "2026-06-01T06:50:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-foreign-x",
+      "ring": "UA-26-0101",
+      "clock": "2026-06-01T07:00:00Z"
+    }
   ],
   "expected": {
     "R-foreign-x": [

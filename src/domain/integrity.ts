@@ -2,7 +2,10 @@ import { buildTimerClocks } from './clock.js';
 import { cmp } from './compare.js';
 import type { TimerEvent } from './types.js';
 
-export type IntegrityCode = 'check_deviation_before_outage' | 'inconsistent_checks' | 'clock_went_backwards';
+export type IntegrityCode =
+  | 'check_deviation_before_outage'
+  | 'inconsistent_checks'
+  | 'clock_went_backwards';
 
 export interface IntegrityFinding {
   code: IntegrityCode;
@@ -19,7 +22,16 @@ export interface IntegrityReport {
 
 /** Deterministic, input-order-independent key of one timer event. */
 const eventKey = (e: TimerEvent): string =>
-  JSON.stringify([e.seq, e.type, e.clock, e.type === 'arrival' ? [e.raceId, e.ring] : e.type === 'clock_check' ? e.trueTime : null]);
+  JSON.stringify([
+    e.seq,
+    e.type,
+    e.clock,
+    e.type === 'arrival'
+      ? [e.raceId, e.ring]
+      : e.type === 'clock_check'
+        ? e.trueTime
+        : null,
+  ]);
 
 /**
  * Spec §7 / ADR-0007: clock-integrity report for one timer. Only `timerId`'s events are considered;
@@ -27,7 +39,11 @@ const eventKey = (e: TimerEvent): string =>
  * clock.ts (each power_on starts a new one). A deviation is a finding only when it is strictly
  * greater than `toleranceMs`.
  */
-export function checkTimerIntegrity(timerId: string, events: TimerEvent[], toleranceMs: number): IntegrityReport {
+export function checkTimerIntegrity(
+  timerId: string,
+  events: TimerEvent[],
+  toleranceMs: number,
+): IntegrityReport {
   const unique = new Map<string, TimerEvent>();
   for (const e of events) if (e.timerId === timerId) unique.set(eventKey(e), e);
   const sorted = [...unique.entries()]
@@ -62,7 +78,10 @@ export function checkTimerIntegrity(timerId: string, events: TimerEvent[], toler
         seen.set(seg, { min: offset, max: offset });
         continue;
       }
-      const diff = Math.max(Math.abs(offset - range.min), Math.abs(offset - range.max));
+      const diff = Math.max(
+        Math.abs(offset - range.min),
+        Math.abs(offset - range.max),
+      );
       if (diff > toleranceMs) {
         findings.push({
           code: 'inconsistent_checks',
@@ -78,7 +97,11 @@ export function checkTimerIntegrity(timerId: string, events: TimerEvent[], toler
     for (let i = 1; i < sorted.length; i++) {
       const prev = sorted[i - 1];
       const cur = sorted[i];
-      if (prev.seq === cur.seq || clock.segmentOf(prev.seq) !== clock.segmentOf(cur.seq)) continue;
+      if (
+        prev.seq === cur.seq ||
+        clock.segmentOf(prev.seq) !== clock.segmentOf(cur.seq)
+      )
+        continue;
       if (cur.clock < prev.clock) {
         findings.push({
           code: 'clock_went_backwards',
@@ -90,5 +113,9 @@ export function checkTimerIntegrity(timerId: string, events: TimerEvent[], toler
   }
 
   findings.sort((a, b) => a.seq - b.seq || cmp(a.code, b.code));
-  return { timerId, verdict: findings.length > 0 ? 'suspicious' : 'ok', findings };
+  return {
+    timerId,
+    verdict: findings.length > 0 ? 'suspicious' : 'ok',
+    findings,
+  };
 }

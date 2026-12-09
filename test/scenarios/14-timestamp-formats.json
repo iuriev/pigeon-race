@@ -23,14 +23,63 @@
         { "ring": "UA-26-0135", "loft_id": "loft-E" },
         { "ring": "UA-26-0136", "loft_id": "loft-F" }
       ],
-      "distances_m": { "loft-A": 60000, "loft-B": 60000, "loft-C": 60000, "loft-D": 100000, "loft-E": 49500, "loft-F": 30000 }
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 60000,
+        "loft-C": 60000,
+        "loft-D": 100000,
+        "loft-E": 49500,
+        "loft-F": 30000
+      }
     },
-    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-ts", "ring": "UA-26-0131", "clock": "2026-06-01T10:00:00+03:00" },
-    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-ts", "ring": "UA-26-0132", "clock": "2026-06-01T06:48:00.000Z" },
-    { "type": "arrival", "timer_id": "loft-C", "seq": 1, "race_id": "R-ts", "ring": "UA-26-0133", "clock": "2026-06-01T06:50:00" },
-    { "type": "arrival", "timer_id": "loft-D", "seq": 1, "race_id": "R-ts", "ring": "UA-26-0134", "clock": "2026-06-01T07:21:00.500Z" },
-    { "type": "arrival", "timer_id": "loft-E", "seq": 1, "race_id": "R-ts", "ring": "UA-26-0135", "clock": "2026-06-01T03:45:00-03:00" },
-    { "type": "arrival", "timer_id": "loft-F", "seq": 1, "race_id": "R-ts", "ring": "UA-26-0136", "clock": "2026-06-01T09:40:00+0300" }
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-ts",
+      "ring": "UA-26-0131",
+      "clock": "2026-06-01T10:00:00+03:00"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-ts",
+      "ring": "UA-26-0132",
+      "clock": "2026-06-01T06:48:00.000Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-C",
+      "seq": 1,
+      "race_id": "R-ts",
+      "ring": "UA-26-0133",
+      "clock": "2026-06-01T06:50:00"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-D",
+      "seq": 1,
+      "race_id": "R-ts",
+      "ring": "UA-26-0134",
+      "clock": "2026-06-01T07:21:00.500Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-E",
+      "seq": 1,
+      "race_id": "R-ts",
+      "ring": "UA-26-0135",
+      "clock": "2026-06-01T03:45:00-03:00"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-F",
+      "seq": 1,
+      "race_id": "R-ts",
+      "ring": "UA-26-0136",
+      "clock": "2026-06-01T09:40:00+0300"
+    }
   ],
   "expected": {
     "R-ts": [

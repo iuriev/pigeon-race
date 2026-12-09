@@ -24,15 +24,70 @@
       ],
       "distances_m": { "loft-A": 60000 }
     },
-    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-multi", "ring": "UA-26-0072", "clock": "2026-06-01T05:30:00Z" },
-    { "type": "power_on", "timer_id": "loft-A", "seq": 2, "clock": "2000-01-01T00:00:00Z" },
-    { "type": "clock_check", "timer_id": "loft-A", "seq": 3, "clock": "2000-01-01T00:30:00Z", "true_time": "2026-06-01T05:30:00Z" },
-    { "type": "arrival", "timer_id": "loft-A", "seq": 4, "race_id": "R-multi", "ring": "UA-26-0072", "clock": "2000-01-01T01:50:00Z" },
-    { "type": "power_on", "timer_id": "loft-A", "seq": 5, "clock": "2010-05-05T00:00:00Z" },
-    { "type": "arrival", "timer_id": "loft-A", "seq": 6, "race_id": "R-multi", "ring": "UA-26-0071", "clock": "2010-05-05T00:20:00Z" },
-    { "type": "clock_check", "timer_id": "loft-A", "seq": 7, "clock": "2010-05-05T01:00:00Z", "true_time": "2026-06-01T07:55:00Z" },
-    { "type": "power_on", "timer_id": "loft-A", "seq": 8, "clock": "2000-01-01T00:00:00Z" },
-    { "type": "arrival", "timer_id": "loft-A", "seq": 9, "race_id": "R-multi", "ring": "UA-26-0071", "clock": "2000-01-01T00:05:00Z" }
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-multi",
+      "ring": "UA-26-0072",
+      "clock": "2026-06-01T05:30:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 3,
+      "clock": "2000-01-01T00:30:00Z",
+      "true_time": "2026-06-01T05:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 4,
+      "race_id": "R-multi",
+      "ring": "UA-26-0072",
+      "clock": "2000-01-01T01:50:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 5,
+      "clock": "2010-05-05T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 6,
+      "race_id": "R-multi",
+      "ring": "UA-26-0071",
+      "clock": "2010-05-05T00:20:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 7,
+      "clock": "2010-05-05T01:00:00Z",
+      "true_time": "2026-06-01T07:55:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 8,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 9,
+      "race_id": "R-multi",
+      "ring": "UA-26-0071",
+      "clock": "2000-01-01T00:05:00Z"
+    }
   ],
   "expected": {
     "R-multi": [

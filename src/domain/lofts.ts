@@ -15,7 +15,12 @@ export function uniqueArrivals(arrivals: Arrival[]): Arrival[] {
   for (const a of arrivals) {
     const key = `${a.timerId}\u0000${a.seq}`;
     const cur = byKey.get(key);
-    if (!cur || (cmp(a.raceId, cur.raceId) || cmp(a.ring, cur.ring) || cmp(a.clock, cur.clock)) < 0) {
+    if (
+      !cur ||
+      (cmp(a.raceId, cur.raceId) ||
+        cmp(a.ring, cur.ring) ||
+        cmp(a.clock, cur.clock)) < 0
+    ) {
       byKey.set(key, a);
     }
   }
@@ -29,7 +34,11 @@ export function uniqueArrivals(arrivals: Arrival[]): Arrival[] {
  * loft. On a tie, drop tied lofts that are another timer's unique-maximum loft; if exactly one tied
  * loft remains it wins, else null (single pass). Every timer that has any arrival gets a key.
  */
-export function inferTimerLofts(races: RaceDef[], arrivals: Arrival[], rings: RingIndex): Map<string, string | null> {
+export function inferTimerLofts(
+  races: RaceDef[],
+  arrivals: Arrival[],
+  rings: RingIndex,
+): Map<string, string | null> {
   // raceId -> bird -> loftIds of the entries with that bird
   const entriesByRace = new Map<string, Map<string, string[]>>();
   for (const race of races) {
@@ -72,7 +81,8 @@ export function inferTimerLofts(races: RaceDef[], arrivals: Arrival[], rings: Ri
     top.set(timerId, best);
   }
   const claimed = new Set<string>();
-  for (const lofts of top.values()) if (lofts.length === 1) claimed.add(lofts[0]);
+  for (const lofts of top.values())
+    if (lofts.length === 1) claimed.add(lofts[0]);
 
   // Pass 2 (tie-break, uses only pass-1 results): a tied timer is never a unique maximum itself,
   // so every claimed loft belongs to another timer.
@@ -94,7 +104,10 @@ export function timerLoftFor(
   race: RaceDef,
   inferred: Map<string, string | null>,
 ): { loftId: string | null; tier: LoftTier } {
-  if (Object.hasOwn(race.distancesM, timerId)) return { loftId: timerId, tier: 'explicit' };
+  if (Object.hasOwn(race.distancesM, timerId))
+    return { loftId: timerId, tier: 'explicit' };
   const loftId = inferred.get(timerId) ?? null;
-  return loftId === null ? { loftId: null, tier: 'unknown' } : { loftId, tier: 'inferred' };
+  return loftId === null
+    ? { loftId: null, tier: 'unknown' }
+    : { loftId, tier: 'inferred' };
 }

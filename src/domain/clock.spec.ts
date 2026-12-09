@@ -4,13 +4,30 @@ import type { TimerEvent } from './types.js';
 
 const t = (iso: string) => Date.parse(iso);
 const arrival = (timerId: string, seq: number, clock: number): TimerEvent => ({
-  type: 'arrival', timerId, seq, raceId: 'R', ring: 'A', clock,
+  type: 'arrival',
+  timerId,
+  seq,
+  raceId: 'R',
+  ring: 'A',
+  clock,
 });
 const powerOn = (timerId: string, seq: number, clock: number): TimerEvent => ({
-  type: 'power_on', timerId, seq, clock,
+  type: 'power_on',
+  timerId,
+  seq,
+  clock,
 });
-const check = (timerId: string, seq: number, clock: number, trueTime: number): TimerEvent => ({
-  type: 'clock_check', timerId, seq, clock, trueTime,
+const check = (
+  timerId: string,
+  seq: number,
+  clock: number,
+  trueTime: number,
+): TimerEvent => ({
+  type: 'clock_check',
+  timerId,
+  seq,
+  clock,
+  trueTime,
 });
 
 describe('buildTimerClocks', () => {
@@ -32,7 +49,9 @@ describe('buildTimerClocks', () => {
       expect(c.segmentOf(11)).toBe(1);
       expect(c.segmentOf(9)).toBe(0);
       expect(c.segmentOf(10)).toBe(1);
-      expect(c.trueTime(11, t('2000-01-01T00:30Z'))).toBe(t('2026-06-01T07:00Z'));
+      expect(c.trueTime(11, t('2000-01-01T00:30Z'))).toBe(
+        t('2026-06-01T07:00Z'),
+      );
     }
   });
 

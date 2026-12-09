@@ -9,8 +9,22 @@
     "Equal speeds -> ring ascending: UA-26-0081 before UA-26-0082."
   ],
   "events": [
-    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-rering", "ring": "UA-26-0281", "clock": "2026-06-01T07:00:00Z" },
-    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-rering", "ring": "UA-26-0082", "clock": "2026-06-01T06:50:00Z" },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-rering",
+      "ring": "UA-26-0281",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-rering",
+      "ring": "UA-26-0082",
+      "clock": "2026-06-01T06:50:00Z"
+    },
     {
       "type": "race",
       "race_id": "R-rering",
@@ -21,8 +35,16 @@
       ],
       "distances_m": { "loft-A": 60000, "loft-B": 50000 }
     },
-    { "type": "ring_replaced", "old_ring": "UA-26-0181", "new_ring": "UA-26-0281" },
-    { "type": "ring_replaced", "old_ring": "UA-26-0081", "new_ring": "UA-26-0181" }
+    {
+      "type": "ring_replaced",
+      "old_ring": "UA-26-0181",
+      "new_ring": "UA-26-0281"
+    },
+    {
+      "type": "ring_replaced",
+      "old_ring": "UA-26-0081",
+      "new_ring": "UA-26-0181"
+    }
   ],
   "expected": {
     "R-rering": [

@@ -20,12 +20,45 @@
         { "ring": "UA-26-0003", "loft_id": "loft-C" },
         { "ring": "UA-26-0004", "loft_id": "loft-D" }
       ],
-      "distances_m": { "loft-A": 60000, "loft-B": 45000, "loft-C": 100000, "loft-D": 40005 }
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 45000,
+        "loft-C": 100000,
+        "loft-D": 40005
+      }
     },
-    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-basic", "ring": "UA-26-0001", "clock": "2026-06-01T07:00:00Z" },
-    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-basic", "ring": "UA-26-0002", "clock": "2026-06-01T06:50:00Z" },
-    { "type": "arrival", "timer_id": "loft-C", "seq": 1, "race_id": "R-basic", "ring": "UA-26-0003", "clock": "2026-06-01T07:21:00Z" },
-    { "type": "arrival", "timer_id": "loft-D", "seq": 1, "race_id": "R-basic", "ring": "UA-26-0004", "clock": "2026-06-01T06:40:00Z" }
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-basic",
+      "ring": "UA-26-0001",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-basic",
+      "ring": "UA-26-0002",
+      "clock": "2026-06-01T06:50:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-C",
+      "seq": 1,
+      "race_id": "R-basic",
+      "ring": "UA-26-0003",
+      "clock": "2026-06-01T07:21:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-D",
+      "seq": 1,
+      "race_id": "R-basic",
+      "ring": "UA-26-0004",
+      "clock": "2026-06-01T06:40:00Z"
+    }
   ],
   "expected": {
     "R-basic": [

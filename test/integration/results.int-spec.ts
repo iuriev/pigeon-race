@@ -78,7 +78,10 @@ describe('race results and report', () => {
         const input = await repo.load(raceId);
         expect(input).not.toBeNull();
         expect(computeRaceReport(input!, config.clockToleranceMs)).toEqual(
-          computeRaceReport(toRaceInput(events, raceId), config.clockToleranceMs),
+          computeRaceReport(
+            toRaceInput(events, raceId),
+            config.clockToleranceMs,
+          ),
         );
       }
     },
