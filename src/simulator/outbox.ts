@@ -104,7 +104,8 @@ export async function recoverInterrupted(
     if (
       !outbox ||
       typeof outbox.raceId !== 'string' ||
-      !Array.isArray(outbox.events)
+      !Array.isArray(outbox.events) ||
+      !Array.isArray(outbox.expected)
     ) {
       log(`[sim] WARNING unreadable outbox ${name}, left in place`);
       continue;

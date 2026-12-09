@@ -126,4 +126,22 @@ describe('simulator outbox recovery', () => {
       'sim-b-0001.json',
     ]);
   });
+
+  it('skips an outbox without an expected array with a warning, leaving it in place', async () => {
+    const name = '.outbox-sim-c-0001.json';
+    await writeFile(
+      join(dir, name),
+      JSON.stringify({ raceId: 'sim-c-0001', events: events(2) }),
+    );
+    const lines: string[] = [];
+
+    const recovered = await recoverInterrupted(dir, send, (l) => lines.push(l));
+
+    expect(recovered).toEqual([]);
+    expect(sent).toEqual([]);
+    expect(await readdir(dir)).toEqual([name]);
+    expect(lines).toEqual([
+      `[sim] WARNING unreadable outbox ${name}, left in place`,
+    ]);
+  });
 });

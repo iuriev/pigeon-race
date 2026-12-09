@@ -286,8 +286,8 @@ tampered timer.
 - Deterministic with `SIM_SEED`; race timestamps are synthetic, delivery of one race is spread
   over `SIM_RACE_INTERVAL_S` (default 60 s); loops races while running.
 - Interrupted races are re-delivered: before a race is sent, its full event list is written to a
-  durable per-race outbox (`SIM_OUT_DIR/.outbox-<race_id>.json`); on restart every race whose
-  result file is not `complete: true` is re-sent in full (repeats are idempotent duplicates), then
+  durable per-race outbox (`SIM_OUT_DIR/.outbox-<race_id>.json`); on restart every race that has an
+  outbox and whose result file is not `complete: true` is re-sent in full (repeats are idempotent duplicates), then
   marked complete, like a real timer that retries until every event is acknowledged.
 - Restart-safe: data persists across `down`/`up`, so every run uses a fresh run id in
   `race_id`s and continues timer `seq` from a monotonic base (e.g. derived from run start
