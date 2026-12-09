@@ -1,0 +1,40 @@
+{
+  "name": "12-foreign-loft-inferred",
+  "fact": "Flight time ends at the first entry into the bird's own loft. Timer ids (T-1, T-2) differ from loft ids, so each timer's loft is inferred from the entered birds it records.",
+  "notes": [
+    "Inference (distinct (race, bird) pairs per loft): T-1 recorded UA-26-0111, UA-26-0112 (loft-A) = 2 and UA-26-0113 (loft-B) = 1 -> loft-A.",
+    "  T-2 recorded UA-26-0113, UA-26-0114 (loft-B) = 2 -> loft-B.",
+    "UA-26-0113 (loft-B, 48000 m) visits T-1 (loft-A) at 06:40 (ignored), then home T-2 at 06:45:",
+    "  48000 m / 45 min = 1066.666... -> 1066.67 (counting the visit would give 48000 / 40 = 1200.00)",
+    "UA-26-0111 (loft-A, 60000 m) T-1 07:00: 60000 / 60 = 1000.00",
+    "UA-26-0114 (loft-B) T-2 06:53: 48000 / 53 = 905.6603... -> 905.66",
+    "UA-26-0112 (loft-A) T-1 07:20: 60000 / 80 = 750.00"
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-foreign-i",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0111", "loft_id": "loft-A" },
+        { "ring": "UA-26-0112", "loft_id": "loft-A" },
+        { "ring": "UA-26-0113", "loft_id": "loft-B" },
+        { "ring": "UA-26-0114", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 60000, "loft-B": 48000 }
+    },
+    { "type": "arrival", "timer_id": "T-1", "seq": 1, "race_id": "R-foreign-i", "ring": "UA-26-0113", "clock": "2026-06-01T06:40:00Z" },
+    { "type": "arrival", "timer_id": "T-1", "seq": 2, "race_id": "R-foreign-i", "ring": "UA-26-0111", "clock": "2026-06-01T07:00:00Z" },
+    { "type": "arrival", "timer_id": "T-1", "seq": 3, "race_id": "R-foreign-i", "ring": "UA-26-0112", "clock": "2026-06-01T07:20:00Z" },
+    { "type": "arrival", "timer_id": "T-2", "seq": 1, "race_id": "R-foreign-i", "ring": "UA-26-0113", "clock": "2026-06-01T06:45:00Z" },
+    { "type": "arrival", "timer_id": "T-2", "seq": 2, "race_id": "R-foreign-i", "ring": "UA-26-0114", "clock": "2026-06-01T06:53:00Z" }
+  ],
+  "expected": {
+    "R-foreign-i": [
+      { "ring": "UA-26-0113", "speed_m_per_min": 1066.67 },
+      { "ring": "UA-26-0111", "speed_m_per_min": 1000 },
+      { "ring": "UA-26-0114", "speed_m_per_min": 905.66 },
+      { "ring": "UA-26-0112", "speed_m_per_min": 750 }
+    ]
+  }
+}

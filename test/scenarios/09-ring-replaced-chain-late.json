@@ -1,0 +1,33 @@
+{
+  "name": "09-ring-replaced-chain-late",
+  "fact": "A bird can lose its ring and get a new one; the owner sends ring_replaced, possibly late. entries holds the ring the bird was registered with, and results report that ring.",
+  "notes": [
+    "UA-26-0081 (entered, loft-A) was re-ringed twice: UA-26-0081 -> UA-26-0181 -> UA-26-0281. The timer reads UA-26-0281.",
+    "Both ring_replaced events come after everything else, the second link first.",
+    "UA-26-0081: 60000 m / (07:00:00 - 06:00:00 = 60 min) = 1000.00, reported under the entry ring UA-26-0081.",
+    "UA-26-0082 loft-B: 50000 m / (06:50:00 - 06:00:00 = 50 min) = 1000.00",
+    "Equal speeds -> ring ascending: UA-26-0081 before UA-26-0082."
+  ],
+  "events": [
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-rering", "ring": "UA-26-0281", "clock": "2026-06-01T07:00:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-rering", "ring": "UA-26-0082", "clock": "2026-06-01T06:50:00Z" },
+    {
+      "type": "race",
+      "race_id": "R-rering",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0081", "loft_id": "loft-A" },
+        { "ring": "UA-26-0082", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 60000, "loft-B": 50000 }
+    },
+    { "type": "ring_replaced", "old_ring": "UA-26-0181", "new_ring": "UA-26-0281" },
+    { "type": "ring_replaced", "old_ring": "UA-26-0081", "new_ring": "UA-26-0181" }
+  ],
+  "expected": {
+    "R-rering": [
+      { "ring": "UA-26-0081", "speed_m_per_min": 1000 },
+      { "ring": "UA-26-0082", "speed_m_per_min": 1000 }
+    ]
+  }
+}

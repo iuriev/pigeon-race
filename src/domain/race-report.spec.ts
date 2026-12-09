@@ -244,6 +244,30 @@ describe('computeRaceReport / toResults', () => {
     expect(entry(rep, 'a').finish?.timerId).toBe('X');
   });
 
+  it('ignores an unknown arrival whose upper bound equals release (not after release)', () => {
+    const rep = report(ABC, [
+      powerOn('A', 1, 0),
+      arrival('A', 2, 'a', 500), // its segment has no check
+      powerOn('A', 3, 0),
+      check('A', 4, 100, RELEASE), // true_time == release_at: seq 2 happened at or before release
+      arrival('A', 5, 'a', at('07:00:00') - RELEASE + 100),
+    ]);
+    expect(entry(rep, 'a')).toMatchObject({ status: 'finished', speedMPerMin: 1000 });
+    expect(entry(rep, 'a').finish?.seq).toBe(5);
+  });
+
+  it('ignores an unknown arrival whose lower bound equals the best finish on another timer', () => {
+    const r = race([['a', 'A']]);
+    const rep = report(r, [
+      arrival('X', 1, 'a', at('07:00:00')),
+      check('Y', 1, 12345, at('07:00:00')), // lower bound of Y/3 == best known finish
+      powerOn('Y', 2, 0),
+      arrival('Y', 3, 'a', 500),
+    ]);
+    expect(entry(rep, 'a')).toMatchObject({ status: 'finished', speedMPerMin: 1000 });
+    expect(entry(rep, 'a').finish?.timerId).toBe('X');
+  });
+
   it('marks an entry invalid when its speed is not finite and still ranks the rest', () => {
     const r = race([['a', 'A'], ['b', 'B']], { A: Number.MAX_VALUE, B: 45500 });
     const rep = report(r, [arrival('A', 1, 'a', RELEASE + 1), arrival('B', 1, 'b', at('06:50:00'))]);

@@ -1,0 +1,38 @@
+{
+  "name": "04-pre-release-and-repeats",
+  "fact": "The timer records every entry: before release, after release, and repeated entries. Flight ends at the FIRST entry after release.",
+  "notes": [
+    "UA-26-0031 loft-A (90000 m): entries at 05:30 (before release), 06:00:00 exactly (at release, not after -> not a finish), 07:15 (finish), 07:20 (repeat).",
+    "  90000 m / (07:15:00 - 06:00:00 = 75 min) = 1200.00",
+    "UA-26-0032 loft-B (50000 m): entries at 06:40 (finish), 06:45 and 07:00 (repeats).",
+    "  50000 m / (06:40:00 - 06:00:00 = 40 min) = 1250.00",
+    "UA-26-0033 loft-B: only entered at 05:50, before release, never after -> not arrived, absent from results."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-pre",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0031", "loft_id": "loft-A" },
+        { "ring": "UA-26-0032", "loft_id": "loft-B" },
+        { "ring": "UA-26-0033", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 90000, "loft-B": 50000 }
+    },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-pre", "ring": "UA-26-0031", "clock": "2026-06-01T05:30:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 2, "race_id": "R-pre", "ring": "UA-26-0031", "clock": "2026-06-01T06:00:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 3, "race_id": "R-pre", "ring": "UA-26-0031", "clock": "2026-06-01T07:15:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 4, "race_id": "R-pre", "ring": "UA-26-0031", "clock": "2026-06-01T07:20:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-pre", "ring": "UA-26-0033", "clock": "2026-06-01T05:50:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 2, "race_id": "R-pre", "ring": "UA-26-0032", "clock": "2026-06-01T06:40:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 3, "race_id": "R-pre", "ring": "UA-26-0032", "clock": "2026-06-01T06:45:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 4, "race_id": "R-pre", "ring": "UA-26-0032", "clock": "2026-06-01T07:00:00Z" }
+  ],
+  "expected": {
+    "R-pre": [
+      { "ring": "UA-26-0032", "speed_m_per_min": 1250 },
+      { "ring": "UA-26-0031", "speed_m_per_min": 1200 }
+    ]
+  }
+}

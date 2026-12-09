@@ -1,0 +1,36 @@
+{
+  "name": "05-non-entered-birds",
+  "fact": "The timer also records birds that were not entered in the race; results list only birds from entries that arrived.",
+  "notes": [
+    "UA-26-9001 and UA-26-9002 are not in entries; they enter loft-A first (06:30, 06:35) and must not appear.",
+    "UA-26-0042 is entered (loft-B) but an arrival tagged with another race (R-other, never declared) at 06:20 must not finish it in R-nonentered.",
+    "UA-26-0043 is entered but never arrives -> absent.",
+    "UA-26-0041 loft-A: 60000 m / (07:00:00 - 06:00:00 = 60 min) = 1000.00",
+    "UA-26-0042 loft-B: 60000 m / (06:50:00 - 06:00:00 = 50 min) = 1200.00"
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-nonentered",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0041", "loft_id": "loft-A" },
+        { "ring": "UA-26-0042", "loft_id": "loft-B" },
+        { "ring": "UA-26-0043", "loft_id": "loft-A" }
+      ],
+      "distances_m": { "loft-A": 60000, "loft-B": 60000 }
+    },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-nonentered", "ring": "UA-26-9001", "clock": "2026-06-01T06:30:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 2, "race_id": "R-nonentered", "ring": "UA-26-9002", "clock": "2026-06-01T06:35:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 3, "race_id": "R-nonentered", "ring": "UA-26-0041", "clock": "2026-06-01T07:00:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-other", "ring": "UA-26-0042", "clock": "2026-06-01T06:20:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 2, "race_id": "R-nonentered", "ring": "UA-26-0042", "clock": "2026-06-01T06:50:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 3, "race_id": "R-nonentered", "ring": "UA-26-9001", "clock": "2026-06-01T06:55:00Z" }
+  ],
+  "expected": {
+    "R-nonentered": [
+      { "ring": "UA-26-0042", "speed_m_per_min": 1200 },
+      { "ring": "UA-26-0041", "speed_m_per_min": 1000 }
+    ]
+  }
+}

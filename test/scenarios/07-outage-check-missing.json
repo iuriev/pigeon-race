@@ -1,0 +1,37 @@
+{
+  "name": "07-outage-check-missing",
+  "fact": "After power_on the clock is reset; until the clock_check arrives the true time of later arrivals is unknown and must not be guessed.",
+  "notes": [
+    "Timer loft-A: seq 1 power_on, seq 2 arrival of UA-26-0061 at reset clock 00:30; no clock_check ever arrives.",
+    "  No known time bounds it (no known event before or after on loft-A) -> pending_clock_check -> excluded.",
+    "Timer loft-C: seq 1 UA-26-0063 at 06:50 (segment 0, clock correct) is its finish; seq 2 power_on; seq 3 a repeat entry with unknown time.",
+    "  seq order is real-time order, so the seq 3 repeat happened after the seq 1 finish (spec 6.4.3: only unknowns preceding the finish can block) -> not pending.",
+    "  UA-26-0063: 100000 m / 50 min = 2000.00",
+    "UA-26-0062 loft-B: 60000 m / (06:48:00 - 06:00:00 = 48 min) = 1250.00"
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-nocheck",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0061", "loft_id": "loft-A" },
+        { "ring": "UA-26-0062", "loft_id": "loft-B" },
+        { "ring": "UA-26-0063", "loft_id": "loft-C" }
+      ],
+      "distances_m": { "loft-A": 72000, "loft-B": 60000, "loft-C": 100000 }
+    },
+    { "type": "power_on", "timer_id": "loft-A", "seq": 1, "clock": "2000-01-01T00:00:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 2, "race_id": "R-nocheck", "ring": "UA-26-0061", "clock": "2000-01-01T00:30:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-nocheck", "ring": "UA-26-0062", "clock": "2026-06-01T06:48:00Z" },
+    { "type": "arrival", "timer_id": "loft-C", "seq": 1, "race_id": "R-nocheck", "ring": "UA-26-0063", "clock": "2026-06-01T06:50:00Z" },
+    { "type": "power_on", "timer_id": "loft-C", "seq": 2, "clock": "2000-01-01T00:00:00Z" },
+    { "type": "arrival", "timer_id": "loft-C", "seq": 3, "race_id": "R-nocheck", "ring": "UA-26-0063", "clock": "2000-01-01T00:10:00Z" }
+  ],
+  "expected": {
+    "R-nocheck": [
+      { "ring": "UA-26-0063", "speed_m_per_min": 2000 },
+      { "ring": "UA-26-0062", "speed_m_per_min": 1250 }
+    ]
+  }
+}

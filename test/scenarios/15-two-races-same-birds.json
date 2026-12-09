@@ -1,0 +1,51 @@
+{
+  "name": "15-two-races-same-birds",
+  "fact": "The club races all season: the same birds and timers take part in several races; each arrival belongs to the race named in its race_id, and timer seq keeps growing across races.",
+  "notes": [
+    "Timers T-A, T-B (inferred tier): T-A recorded UA-26-0141 (loft-A) in both races = 2 pairs -> loft-A; T-B recorded UA-26-0142 (loft-B) in both races = 2 pairs -> loft-B.",
+    "R1 release 2026-06-01T06:00Z, distances loft-A 60000, loft-B 66000.",
+    "  UA-26-0142: 2026-06-01T07:00 -> 60 min; 66000 / 60 = 1100.00",
+    "  UA-26-0141: 2026-06-01T07:00 -> 60 min; 60000 / 60 = 1000.00",
+    "  T-B seq 1 (UA-26-0142 at 2026-06-01T06:30) is tagged R2: it must not finish R1 (would give 66000 / 30 = 2200.00) and is before R2's release.",
+    "R2 release 2026-06-08T06:00Z, distances loft-A 120000, loft-B 110000.",
+    "  UA-26-0142: 2026-06-08T07:40 -> 100 min; 110000 / 100 = 1100.00",
+    "  UA-26-0141: 2026-06-08T08:00 -> 120 min; 120000 / 120 = 1000.00"
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R1",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0141", "loft_id": "loft-A" },
+        { "ring": "UA-26-0142", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 60000, "loft-B": 66000 }
+    },
+    {
+      "type": "race",
+      "race_id": "R2",
+      "release_at": "2026-06-08T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0141", "loft_id": "loft-A" },
+        { "ring": "UA-26-0142", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 120000, "loft-B": 110000 }
+    },
+    { "type": "arrival", "timer_id": "T-A", "seq": 1, "race_id": "R1", "ring": "UA-26-0141", "clock": "2026-06-01T07:00:00Z" },
+    { "type": "arrival", "timer_id": "T-A", "seq": 2, "race_id": "R2", "ring": "UA-26-0141", "clock": "2026-06-08T08:00:00Z" },
+    { "type": "arrival", "timer_id": "T-B", "seq": 1, "race_id": "R2", "ring": "UA-26-0142", "clock": "2026-06-01T06:30:00Z" },
+    { "type": "arrival", "timer_id": "T-B", "seq": 2, "race_id": "R1", "ring": "UA-26-0142", "clock": "2026-06-01T07:00:00Z" },
+    { "type": "arrival", "timer_id": "T-B", "seq": 3, "race_id": "R2", "ring": "UA-26-0142", "clock": "2026-06-08T07:40:00Z" }
+  ],
+  "expected": {
+    "R1": [
+      { "ring": "UA-26-0142", "speed_m_per_min": 1100 },
+      { "ring": "UA-26-0141", "speed_m_per_min": 1000 }
+    ],
+    "R2": [
+      { "ring": "UA-26-0142", "speed_m_per_min": 1100 },
+      { "ring": "UA-26-0141", "speed_m_per_min": 1000 }
+    ]
+  }
+}

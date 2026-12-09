@@ -1,0 +1,35 @@
+{
+  "name": "13-bad-distance",
+  "fact": "Speed needs a positive distance for the bird's loft. Entries with zero, negative or missing distance (and a ring listed twice) are excluded; the rest of the race is still computed.",
+  "notes": [
+    "UA-26-0122 loft-B distance 0, UA-26-0123 loft-C distance -5000, UA-26-0124 loft-D has no distance -> invalid_entry, excluded even though they arrive.",
+    "UA-26-0125 is listed twice in entries -> ambiguous, excluded.",
+    "UA-26-0121 loft-A: 60000 m / (07:00:00 - 06:00:00 = 60 min) = 1000.00"
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-baddist",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0121", "loft_id": "loft-A" },
+        { "ring": "UA-26-0122", "loft_id": "loft-B" },
+        { "ring": "UA-26-0123", "loft_id": "loft-C" },
+        { "ring": "UA-26-0124", "loft_id": "loft-D" },
+        { "ring": "UA-26-0125", "loft_id": "loft-A" },
+        { "ring": "UA-26-0125", "loft_id": "loft-A" }
+      ],
+      "distances_m": { "loft-A": 60000, "loft-B": 0, "loft-C": -5000 }
+    },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-baddist", "ring": "UA-26-0125", "clock": "2026-06-01T06:30:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 2, "race_id": "R-baddist", "ring": "UA-26-0121", "clock": "2026-06-01T07:00:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-baddist", "ring": "UA-26-0122", "clock": "2026-06-01T06:50:00Z" },
+    { "type": "arrival", "timer_id": "loft-C", "seq": 1, "race_id": "R-baddist", "ring": "UA-26-0123", "clock": "2026-06-01T06:50:00Z" },
+    { "type": "arrival", "timer_id": "loft-D", "seq": 1, "race_id": "R-baddist", "ring": "UA-26-0124", "clock": "2026-06-01T06:50:00Z" }
+  ],
+  "expected": {
+    "R-baddist": [
+      { "ring": "UA-26-0121", "speed_m_per_min": 1000 }
+    ]
+  }
+}

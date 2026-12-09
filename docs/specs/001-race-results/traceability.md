@@ -26,16 +26,16 @@ before a task is accepted.
 | P6 | `ring_replaced {old_ring, new_ring}` | §5.1 | 2 | `normalize.spec.ts` |
 | P7 | `GET /races/{race_id}/results` → birds from `entries` that finished, fastest first, `[{"ring","speed_m_per_min"}]` | §5.2 | 5, 7 | `race-report.spec.ts`, `results.int-spec.ts` |
 | P8 | `ring` is the number from `entries` | §5.2, §6.1 | 5 | scenario `09-ring-replaced-chain-late` |
-| P9 | Speed in m/min, rounded to 2 decimals | §5.2, §6.5 | 4 | `rounding.spec.ts` |
+| P9 | Speed in m/min, rounded to 2 decimals | §5.2, §6.5 | 4 | `rounding.spec.ts`, scenario `01-basic` (1000.125 → 1000.13), `14-timestamp-formats` (ms precision) |
 
 ## Facts the implementation must handle
 
 | # | Brief fact | Spec | Task | Proof |
 |---|---|---|---|---|
 | F1 | ISO 8601 UTC timestamps; `clock` is the timer's own reading | §5.1, §6.3 | 2, 4 | `parseInstant` tests, scenario `14-timestamp-formats` |
-| F2 | Retries → same event several times | §5.1, ADR-0006 | 3, 6 | duplicate tests, permutation property |
+| F2 | Retries → same event several times | §5.1, ADR-0006 | 3, 6 | duplicate tests, scenario `02-duplicates`, permutation property (`test/scenarios/scenarios.spec.ts`) |
 | F3 | Arbitrary order; timer silent for hours then sends everything | ADR-0002, §6.3 | 6, 9 | permutation property, scenario `03-race-event-last`, simulator burst |
-| F4 | `seq` increases per timer; `timer_id`+`seq` unique | §5.1, §6.3 | 3, 4 | conflict test, clock tests |
+| F4 | `seq` increases per timer; `timer_id`+`seq` unique | §5.1, §6.3 | 3, 4 | conflict test, clock tests, scenario `15-two-races-same-birds` |
 | F5 | Timer records every entry: before release, after, repeats, non-entered birds | §6.4 | 5 | scenarios `04`, `05` |
 | F6 | Clock correct rate; correct time until first outage | §6.3, ADR-0004 | 4 | clock tests (segment 0) |
 | F7 | Outage → reset → `power_on`; later `clock_check` with true time | §6.3, ADR-0004 | 4, 5 | scenarios `06`, `07`, `08` |

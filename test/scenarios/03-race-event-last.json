@@ -1,0 +1,34 @@
+{
+  "name": "03-race-event-last",
+  "fact": "Events arrive in arbitrary order; a timer can stay silent for hours and then send everything at once, so arrivals may precede the race event.",
+  "notes": [
+    "All arrivals are listed before the race event, and each timer's events are listed in reverse seq order (burst delivered out of order).",
+    "UA-26-0021 loft-A: seq 1 at 05:40 is before release (ignored); seq 2 at 07:15 is the finish; seq 3 at 07:30 is a repeat.",
+    "  90000 m / (07:15:00 - 06:00:00 = 75 min) = 1200.00",
+    "UA-26-0022 loft-B: seq 1 at 06:48 is the finish; seq 2 at 06:55 is a repeat.",
+    "  60000 m / (06:48:00 - 06:00:00 = 48 min) = 1250.00"
+  ],
+  "events": [
+    { "type": "arrival", "timer_id": "loft-A", "seq": 3, "race_id": "R-late", "ring": "UA-26-0021", "clock": "2026-06-01T07:30:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 2, "race_id": "R-late", "ring": "UA-26-0022", "clock": "2026-06-01T06:55:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 2, "race_id": "R-late", "ring": "UA-26-0021", "clock": "2026-06-01T07:15:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-late", "ring": "UA-26-0022", "clock": "2026-06-01T06:48:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-late", "ring": "UA-26-0021", "clock": "2026-06-01T05:40:00Z" },
+    {
+      "type": "race",
+      "race_id": "R-late",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0021", "loft_id": "loft-A" },
+        { "ring": "UA-26-0022", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 90000, "loft-B": 60000 }
+    }
+  ],
+  "expected": {
+    "R-late": [
+      { "ring": "UA-26-0022", "speed_m_per_min": 1250 },
+      { "ring": "UA-26-0021", "speed_m_per_min": 1200 }
+    ]
+  }
+}

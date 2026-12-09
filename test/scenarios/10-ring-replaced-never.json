@@ -1,0 +1,27 @@
+{
+  "name": "10-ring-replaced-never",
+  "fact": "The owner may forget to send ring_replaced; then an arrival under the new ring cannot be tied to the entered bird (documented limitation, spec 6.1).",
+  "notes": [
+    "UA-26-0091 (entered, loft-A) is read by its timer as UA-26-0191 at 06:50; no ring_replaced ever links them -> not in results.",
+    "UA-26-0092 loft-B: 60000 m / (07:00:00 - 06:00:00 = 60 min) = 1000.00"
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-norering",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0091", "loft_id": "loft-A" },
+        { "ring": "UA-26-0092", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 60000, "loft-B": 60000 }
+    },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-norering", "ring": "UA-26-0191", "clock": "2026-06-01T06:50:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-norering", "ring": "UA-26-0092", "clock": "2026-06-01T07:00:00Z" }
+  ],
+  "expected": {
+    "R-norering": [
+      { "ring": "UA-26-0092", "speed_m_per_min": 1000 }
+    ]
+  }
+}

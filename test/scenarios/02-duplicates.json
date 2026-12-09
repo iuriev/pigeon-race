@@ -1,0 +1,46 @@
+{
+  "name": "02-duplicates",
+  "fact": "After an error or timeout the sender retries, so the same event may arrive several times (also in an equivalent timestamp spelling).",
+  "notes": [
+    "Every event is sent 2-3 times; retries spell timestamps as '...Z', '....000Z' or '+00:00' (same instant, same normalized payload).",
+    "The race event is retried too. Duplicates must not create extra finishes or change any speed.",
+    "UA-26-0011 loft-A: 72000 m / (07:00:00 - 06:00:00 = 60 min) = 1200.00",
+    "UA-26-0012 loft-B: 50000 m / (06:50:00 - 06:00:00 = 50 min) = 1000.00",
+    "The repeated entry of UA-26-0012 at 07:10 (seq 2, also duplicated) is ignored: first entry after release counts."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-dup",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0011", "loft_id": "loft-A" },
+        { "ring": "UA-26-0012", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 72000, "loft-B": 50000 }
+    },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-dup", "ring": "UA-26-0011", "clock": "2026-06-01T07:00:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-dup", "ring": "UA-26-0011", "clock": "2026-06-01T07:00:00.000Z" },
+    {
+      "type": "race",
+      "race_id": "R-dup",
+      "release_at": "2026-06-01T06:00:00+00:00",
+      "entries": [
+        { "ring": "UA-26-0012", "loft_id": "loft-B" },
+        { "ring": "UA-26-0011", "loft_id": "loft-A" }
+      ],
+      "distances_m": { "loft-B": 50000, "loft-A": 72000 }
+    },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-dup", "ring": "UA-26-0012", "clock": "2026-06-01T06:50:00Z" },
+    { "type": "arrival", "timer_id": "loft-A", "seq": 1, "race_id": "R-dup", "ring": "UA-26-0011", "clock": "2026-06-01T07:00:00+00:00" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 2, "race_id": "R-dup", "ring": "UA-26-0012", "clock": "2026-06-01T07:10:00Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 1, "race_id": "R-dup", "ring": "UA-26-0012", "clock": "2026-06-01T06:50:00.000Z" },
+    { "type": "arrival", "timer_id": "loft-B", "seq": 2, "race_id": "R-dup", "ring": "UA-26-0012", "clock": "2026-06-01T07:10:00Z" }
+  ],
+  "expected": {
+    "R-dup": [
+      { "ring": "UA-26-0011", "speed_m_per_min": 1200 },
+      { "ring": "UA-26-0012", "speed_m_per_min": 1000 }
+    ]
+  }
+}
