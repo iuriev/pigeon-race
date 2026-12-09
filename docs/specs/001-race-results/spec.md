@@ -283,7 +283,8 @@ arrivals before release, repeated entries, non-entered birds, ring replacement
 reported late or never, a race event sent after arrivals, and one deliberately
 tampered timer.
 
-- Deterministic with `SIM_SEED`; time compressed (`SIM_SPEED`), loops races while running.
+- Deterministic with `SIM_SEED`; race timestamps are synthetic, delivery of one race is spread
+  over `SIM_RACE_INTERVAL_S` (default 60 s); loops races while running.
 - Restart-safe: data persists across `down`/`up`, so every run uses a fresh run id in
   `race_id`s and continues timer `seq` from a monotonic base (e.g. derived from run start
   time). A restart therefore never produces idempotency conflicts with earlier runs.
