@@ -1,0 +1,147 @@
+import { parseEvent } from './parse-event.js';
+
+const arrival = {
+  type: 'arrival',
+  timer_id: 'T1',
+  seq: '5',
+  race_id: 'R1',
+  ring: 'UA-26-0001',
+  clock: '2026-06-01T07:00:00Z',
+};
+
+describe('parseEvent', () => {
+  it('accepts arrival with numeric-string seq', () => {
+    const r = parseEvent(arrival);
+    expect(r).toEqual({
+      ok: true,
+      event: {
+        type: 'arrival',
+        timerId: 'T1',
+        seq: 5,
+        raceId: 'R1',
+        ring: 'UA-26-0001',
+        clock: Date.UTC(2026, 5, 1, 7, 0, 0),
+      },
+    });
+  });
+
+  it('converts numeric loft_id and ids to strings', () => {
+    const r = parseEvent({
+      type: 'race',
+      race_id: 42,
+      release_at: '2026-06-01T05:00:00Z',
+      entries: [{ ring: 'A', loft_id: 7 }],
+      distances_m: { '7': 55000.5 },
+    });
+    expect(r).toEqual({
+      ok: true,
+      event: {
+        type: 'race',
+        raceId: '42',
+        releaseAt: Date.UTC(2026, 5, 1, 5),
+        entries: [{ ring: 'A', loftId: '7' }],
+        distancesM: { '7': 55000.5 },
+      },
+    });
+  });
+
+  it('passes semantic problems through', () => {
+    expect(
+      parseEvent({
+        type: 'race',
+        race_id: 'R',
+        release_at: '2026-06-01T05:00:00',
+        entries: [],
+        distances_m: { L: 0, M: -5 },
+      }).ok,
+    ).toBe(true);
+    expect(
+      parseEvent({ type: 'ring_replaced', old_ring: 'A', new_ring: 'A' }).ok,
+    ).toBe(true);
+  });
+
+  it('ignores unknown extra keys', () => {
+    expect(parseEvent({ ...arrival, extra: 1 }).ok).toBe(true);
+  });
+
+  it('parses power_on and clock_check', () => {
+    expect(
+      parseEvent({
+        type: 'power_on',
+        timer_id: 'T',
+        seq: 0,
+        clock: '2026-06-01T07:00:00Z',
+      }).ok,
+    ).toBe(true);
+    expect(
+      parseEvent({
+        type: 'clock_check',
+        timer_id: 'T',
+        seq: 1,
+        clock: '2026-06-01T07:00:00Z',
+        true_time: '2026-06-01T07:00:05Z',
+      }).ok,
+    ).toBe(true);
+  });
+
+  const bad: [string, unknown][] = [
+    ['array', []],
+    ['string', 'x'],
+    ['null', null],
+    ['unknown type', { type: 'nope' }],
+    ['missing type', {}],
+    ['missing ring', { ...arrival, ring: undefined }],
+    ['empty ring', { ...arrival, ring: '' }],
+    ['object ring', { ...arrival, ring: {} }],
+    ['negative seq', { ...arrival, seq: -1 }],
+    ['fractional seq', { ...arrival, seq: 1.5 }],
+    ['non-numeric seq', { ...arrival, seq: 'abc' }],
+    ['empty seq', { ...arrival, seq: '' }],
+    ['bad clock', { ...arrival, clock: 'yesterday' }],
+    [
+      'bad distances',
+      {
+        type: 'race',
+        race_id: 'R',
+        release_at: '2026-06-01T05:00:00Z',
+        entries: [],
+        distances_m: { A: 'far' },
+      },
+    ],
+    [
+      'distances array',
+      {
+        type: 'race',
+        race_id: 'R',
+        release_at: '2026-06-01T05:00:00Z',
+        entries: [],
+        distances_m: [1],
+      },
+    ],
+    [
+      'entry missing loft_id',
+      {
+        type: 'race',
+        race_id: 'R',
+        release_at: '2026-06-01T05:00:00Z',
+        entries: [{ ring: 'X' }],
+        distances_m: {},
+      },
+    ],
+    [
+      'entries not array',
+      {
+        type: 'race',
+        race_id: 'R',
+        release_at: '2026-06-01T05:00:00Z',
+        entries: 'x',
+        distances_m: {},
+      },
+    ],
+  ];
+  it.each(bad)('rejects %s', (_n, body) => {
+    const r = parseEvent(body);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.length).toBeGreaterThan(0);
+  });
+});

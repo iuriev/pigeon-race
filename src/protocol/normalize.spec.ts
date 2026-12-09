@@ -1,0 +1,113 @@
+import { canonicalJson, idempotencyKey, parseInstant } from './normalize.js';
+import { parseEvent } from './parse-event.js';
+import type { NormalizedEvent, RawEvent } from './normalize.js';
+
+const T0 = Date.UTC(2026, 5, 1, 7, 12, 30);
+
+function must(raw: RawEvent): NormalizedEvent {
+  const r = parseEvent(raw);
+  if (!r.ok) throw new Error(r.errors.join('; '));
+  return r.event;
+}
+
+describe('parseInstant', () => {
+  it('parses Z', () => expect(parseInstant('2026-06-01T07:12:30Z')).toBe(T0));
+  it('parses offsets', () =>
+    expect(parseInstant('2026-06-01T10:12:30+03:00')).toBe(T0));
+  it('treats no zone as UTC', () =>
+    expect(parseInstant('2026-06-01T07:12:30')).toBe(T0));
+  it('truncates sub-ms', () =>
+    expect(parseInstant('2026-06-01T07:12:30.123456Z')).toBe(T0 + 123));
+  it('truncates sub-ms without zone', () =>
+    expect(parseInstant('2026-06-01T07:12:30.999999')).toBe(T0 + 999));
+});
+
+describe('idempotencyKey', () => {
+  it('shares one seq space per timer across timer types', () => {
+    const a = must({
+      type: 'arrival',
+      timer_id: 'T1',
+      seq: 3,
+      race_id: 'R1',
+      ring: 'X',
+      clock: '2026-06-01T07:00:00Z',
+    });
+    const c = must({
+      type: 'clock_check',
+      timer_id: 'T1',
+      seq: 3,
+      clock: '2026-06-01T07:00:00Z',
+      true_time: '2026-06-01T07:00:01Z',
+    });
+    expect(idempotencyKey(a)).toBe(idempotencyKey(c));
+    expect(idempotencyKey(a)).toBe(JSON.stringify(['timer', 'T1', 3]));
+  });
+
+  it('keys race and ring_replaced', () => {
+    expect(
+      idempotencyKey(
+        must({
+          type: 'race',
+          race_id: 'R1',
+          release_at: '2026-06-01T05:00:00Z',
+          entries: [],
+          distances_m: {},
+        }),
+      ),
+    ).toBe(JSON.stringify(['race', 'R1']));
+    expect(
+      idempotencyKey(
+        must({ type: 'ring_replaced', old_ring: 'A', new_ring: 'B' }),
+      ),
+    ).toBe(JSON.stringify(['ring', 'A', 'B']));
+  });
+});
+
+describe('canonicalJson', () => {
+  const race = (entries: unknown[]): RawEvent => ({
+    type: 'race',
+    race_id: 'R1',
+    release_at: '2026-06-01T05:00:00Z',
+    entries,
+    distances_m: { L1: 1000, L2: 2000 },
+  });
+
+  it('is independent of entry order', () => {
+    const e1 = [
+      { ring: 'B', loft_id: 'L1' },
+      { ring: 'A', loft_id: 'L2' },
+      { ring: 'A', loft_id: 'L1' },
+    ];
+    expect(canonicalJson(must(race(e1)))).toBe(
+      canonicalJson(must(race([...e1].reverse()))),
+    );
+  });
+
+  it('is independent of distances_m key order', () => {
+    const a = must({ ...race([]), distances_m: { L1: 1, L2: 2 } });
+    const b = must({ ...race([]), distances_m: { L2: 2, L1: 1 } });
+    expect(canonicalJson(a)).toBe(canonicalJson(b));
+  });
+
+  it('normalizes equivalent timestamps', () => {
+    const base = {
+      type: 'arrival',
+      timer_id: 'T1',
+      seq: 1,
+      race_id: 'R1',
+      ring: 'X',
+    };
+    expect(
+      canonicalJson(must({ ...base, clock: '2026-06-01T07:00:00Z' })),
+    ).toBe(
+      canonicalJson(must({ ...base, clock: '2026-06-01T07:00:00+00:00' })),
+    );
+  });
+
+  it('differs for different payloads', () => {
+    const base = { type: 'power_on', timer_id: 'T1', seq: 1 };
+    expect(
+      canonicalJson(must({ ...base, clock: '2026-06-01T07:00:00Z' })),
+    ).not.toBe(canonicalJson(must({ ...base, clock: '2026-06-01T07:00:01Z' })));
+  });
+});
