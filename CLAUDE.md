@@ -22,7 +22,7 @@ work breakdown: `docs/specs/001-race-results/plan.md`.
 
 ## Commands
 - Everything (app + db + simulator): `docker compose up --build`
-- All tests (lint, typecheck, unit, integration): `docker compose run --rm test`
+- All tests (lint, typecheck, unit, integration): `docker compose run --rm --build test`
 - Unit tests locally: `npm test`; single file: `npm test -- <pattern>`
 - End-to-end verification: `scripts/verify.sh`; fresh-clone check: `scripts/clean-clone-check.sh`
 

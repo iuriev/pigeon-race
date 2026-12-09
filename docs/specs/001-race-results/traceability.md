@@ -8,9 +8,9 @@ before a task is accepted.
 
 | # | Brief | Spec | Task | Proof |
 |---|---|---|---|---|
-| M1 | `docker compose up` starts app, DB as separate service, timer simulator sending events while app runs | §3, §8, §9 | 1, 9 | `scripts/verify.sh` |
-| M2 | App accepts events and returns results per protocol; simulator uses the same protocol | §5 | 3, 7, 9 | `events.int-spec.ts`; `results.int-spec.ts` (all 28 scenario fixtures POSTed over HTTP, shuffled and re-sent, results deep-equal `expected`; unknown race → 404); conformance |
-| M3 | Data persists across `docker compose down` + `up` | §9 | 1, 10 | `scripts/clean-clone-check.sh` (down/up step) |
+| M1 | `docker compose up` starts app, DB as separate service, timer simulator sending events while app runs | §3, §8, §9 | 1, 9, 10 | `scripts/verify.sh` (`up -d --build`, waits for `/health` and a complete simulated race, oracle compares it), `scripts/clean-clone-check.sh` (same from a fresh clone of HEAD) |
+| M2 | App accepts events and returns results per protocol; simulator uses the same protocol | §5 | 3, 7, 9 | `events.int-spec.ts`; `results.int-spec.ts` (all 28 scenario fixtures POSTed over HTTP, shuffled and re-sent, results deep-equal `expected`; unknown race → 404); `src/tools/conformance.ts` (all fixtures against the running app over HTTP, prefixed ids, shuffled + re-sent); `src/tools/verify-oracle.ts` (every complete simulated race's results deep-equal the simulator's `expected`), both run by `scripts/verify.sh` |
+| M3 | Data persists across `docker compose down` + `up` | §9 | 1, 10 | `scripts/clean-clone-check.sh` (down/up step: a complete race seen before `down` returns non-empty results deep-equal to its `expected` after `up -d`) |
 | M4 | amd64 and arm64 | §3 (multi-arch images, no native addons) | 1 | official multi-arch images; build on Apple Silicon |
 | M5 | Local, free images, no cloud/keys/paid services | §3 | 1 | `docker-compose.yml` review |
 
@@ -48,12 +48,12 @@ before a task is accepted.
 
 | # | Brief | Where |
 |---|---|---|
-| C1 | At least one dispute settled well | Clock cheating — spec §7, ADR-0007, Task 8: `src/domain/integrity.ts` (unit `src/domain/integrity.spec.ts`), `GET /timers/{timer_id}/integrity` and `GET /timers` (`test/integration/integrity.int-spec.ts`, incl. fixture `21` results unchanged), `timerSuspicious` in `/report` (`src/domain/race-report.spec.ts`) |
+| C1 | At least one dispute settled well | Clock cheating — spec §7, ADR-0007, Task 8: `src/domain/integrity.ts` (unit `src/domain/integrity.spec.ts`), `GET /timers/{timer_id}/integrity` and `GET /timers` (`test/integration/integrity.int-spec.ts`, incl. fixture `21` results unchanged), `timerSuspicious` in `/report` (`src/domain/race-report.spec.ts`); end to end `scripts/verify.sh` (simulator's tampered timer in `loft-04..06` is `suspicious` with `check_deviation_before_outage`; honest outage timers `loft-01..03` are not) |
 | C2 | Simulator behaviour is ours to design | Spec §8, ADR-0008, Task 9: `src/simulator/` (`model.spec.ts`: an independent replay of the season's events reproduces the oracle's `expected`, also across two runs and with the tamper check removed; `oracle` half-up rounding incl. 1000.005 → 1000.01; `chaos.spec.ts`: every event delivered, ~15 % duplicates, late `race`, silent-timer burst; `sender.spec.ts`: retry/backoff) |
 | C3 | Work with AI agents; leave agent instructions, tests, verification scripts in repo | `CLAUDE.md`, `.claude/agents/`, `docs/ai-workflow.md`, `scripts/` |
 | C4 | Choice of language/framework/DB explained | ADR-0001 |
 | C5 | Organizers don't answer questions → assumptions recorded in repo | `docs/assumptions.md`, ADRs (Task 12) |
-| C6 | Graded on their failure scenario vs known answers | Order-independence (ADR-0002), scenario fixtures, conformance (Task 10) |
-| C7 | Reviewer: 30 min, clean machine with Docker — understand, run app and tests, see decisions and AI usage | README (Task 12), `docker compose run --rm test`, `scripts/verify.sh` |
-| C8 | Keep commit history, no squash; verify a clean clone runs | Per-task commits; `scripts/clean-clone-check.sh` |
+| C6 | Graded on their failure scenario vs known answers | Order-independence (ADR-0002), scenario fixtures, black-box conformance against the running app (`src/tools/conformance.ts`) and the simulator oracle (`src/tools/verify-oracle.ts`), Task 10, via `scripts/verify.sh` |
+| C7 | Reviewer: 30 min, clean machine with Docker — understand, run app and tests, see decisions and AI usage | README (Task 12), `docker compose run --rm --build test`, `scripts/verify.sh` (or `make test`, `make verify`) |
+| C8 | Keep commit history, no squash; verify a clean clone runs | Per-task commits; `scripts/clean-clone-check.sh` (clones HEAD under a unique compose project and free `APP_PORT`, runs `verify.sh`, down/up persistence check, cleans up) |
 | C9 | Record what's missing when stopping | README "What is missing" (Task 12) |

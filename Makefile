@@ -7,10 +7,10 @@ down:
 	docker compose down
 
 test:
-	docker compose run --rm test
+	docker compose run --rm --build test
 
 verify:
-	@echo "scripts/verify.sh is added in Task 10" >&2; exit 1
+	scripts/verify.sh
 
 clean-check:
-	@echo "scripts/clean-clone-check.sh is added in Task 10" >&2; exit 1
+	scripts/clean-clone-check.sh
