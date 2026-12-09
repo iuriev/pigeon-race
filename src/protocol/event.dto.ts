@@ -14,13 +14,34 @@ import {
   type ValidationOptions,
 } from 'class-validator';
 
-/** string | number -> string; anything else is left alone so @IsString rejects it. */
+/** finite number (decimal form, no exponent) -> string; anything else is left alone so @IsString rejects it. */
 const toStringId = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'number' && Number.isFinite(value) ? String(value) : value;
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  !/e/i.test(String(value))
+    ? String(value)
+    : value;
 
 /** non-negative integer or numeric string -> number; anything else is left alone. */
 const toSeq = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+
+/** distances_m: numeric-string values -> numbers; other values are left for the validator. */
+const toDistances = ({ value }: { value: unknown }): unknown => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return value;
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [
+      k,
+      typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v,
+    ]),
+  );
+};
+
+/** t/z designators are case-insensitive: canonicalize before validation. */
+const toUpperTimestamp = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.toUpperCase() : value;
 
 // Date and time are both required; zone (Z or +hh[:]mm) is optional (no zone = UTC).
 const TIMESTAMP_RE =
@@ -61,6 +82,7 @@ function Id(): PropertyDecorator {
 
 function Timestamp(): PropertyDecorator {
   return (target, key) => {
+    Transform(toUpperTimestamp)(target, key);
     IsISO8601()(target, key);
     Matches(TIMESTAMP_RE, {
       message: (args) =>
@@ -112,7 +134,9 @@ export class RaceEventDto {
   @ValidateNested({ each: true })
   @Type(() => RaceEntryDto)
   entries!: RaceEntryDto[];
-  @IsRecordOfNumbers() distances_m!: Record<string, number>;
+  @Transform(toDistances)
+  @IsRecordOfNumbers()
+  distances_m!: Record<string, number>;
 }
 
 export class ArrivalEventDto {

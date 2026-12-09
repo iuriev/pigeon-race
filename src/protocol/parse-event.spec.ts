@@ -9,6 +9,48 @@ const arrival = {
   clock: '2026-06-01T07:00:00Z',
 };
 
+describe('parseEvent coercion (spec 5.1 leniency)', () => {
+  it('reads numeric-string distances_m values as numbers', () => {
+    const r = parseEvent({
+      type: 'race',
+      race_id: 5,
+      release_at: '2026-06-01t06:00:00z',
+      entries: [],
+      distances_m: { L1: '1000', L2: 2000.5 },
+    });
+    expect(r).toMatchObject({
+      ok: true,
+      event: {
+        raceId: '5',
+        releaseAt: Date.UTC(2026, 5, 1, 6),
+        distancesM: { L1: 1000, L2: 2000.5 },
+      },
+    });
+  });
+
+  it.each([
+    [{ seq: '1.5' }],
+    [{ seq: '-1' }],
+    [{ seq: true }],
+    [{ timer_id: true }],
+    [{ ring: 1e21 }],
+  ])('rejects %j', (patch) => {
+    expect(parseEvent({ ...arrival, ...patch }).ok).toBe(false);
+  });
+
+  it('rejects boolean distances_m value', () => {
+    expect(
+      parseEvent({
+        type: 'race',
+        race_id: 'R',
+        release_at: '2026-06-01T06:00:00Z',
+        entries: [],
+        distances_m: { L1: true },
+      }).ok,
+    ).toBe(false);
+  });
+});
+
 describe('parseEvent', () => {
   it('accepts arrival with numeric-string seq', () => {
     const r = parseEvent(arrival);

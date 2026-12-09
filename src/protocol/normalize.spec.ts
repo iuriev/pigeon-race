@@ -11,6 +11,12 @@ function must(raw: RawEvent): NormalizedEvent {
 }
 
 describe('parseInstant', () => {
+  it('accepts lowercase t and z', () =>
+    expect(parseInstant('2026-06-01t07:12:30z')).toBe(T0));
+  it('accepts lowercase t with no zone', () =>
+    expect(parseInstant('2026-06-01t07:12:30')).toBe(T0));
+  it('accepts lowercase t with an offset', () =>
+    expect(parseInstant('2026-06-01t10:12:30+03:00')).toBe(T0));
   it('parses Z', () => expect(parseInstant('2026-06-01T07:12:30Z')).toBe(T0));
   it('parses offsets', () =>
     expect(parseInstant('2026-06-01T10:12:30+03:00')).toBe(T0));

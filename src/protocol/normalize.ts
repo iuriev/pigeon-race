@@ -31,13 +31,14 @@ export type NormalizedEvent =
 
 /** ISO 8601 -> epoch ms (UTC). No zone = UTC; sub-ms digits truncated. */
 export function parseInstant(s: string): number {
-  let v = s.trim().replace(',', '.');
+  // t/z designators are case-insensitive (RFC 3339); canonicalize before Date.parse.
+  let v = s.trim().replace(',', '.').toUpperCase();
   // keep at most 3 fractional digits (truncate, never round)
   v = v.replace(
     /\.(\d+)/,
     (_m, d: string) => `.${d.slice(0, 3).padEnd(3, '0')}`,
   );
-  const m = /(Z|[+-]\d{2}(?::?\d{2})?)$/.exec(v);
+  const m = /(Z|[+-]\d{2}(?::?\d{2})?)$/i.exec(v);
   if (!m) {
     v += 'Z';
   } else if (m[1] !== 'Z') {

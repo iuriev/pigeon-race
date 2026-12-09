@@ -167,11 +167,119 @@ describe('POST /events', () => {
     expect(await count('event_conflicts')).toBe(2);
   });
 
-  it('rejects text/plain with 400', async () => {
-    const res = await post()
-      .set('content-type', 'text/plain')
-      .send(JSON.stringify(arrival));
-    expect(res.status).toBe(400);
+  describe('leniency (spec 5.1)', () => {
+    const json = JSON.stringify(arrival);
+
+    it('accepts a JSON body sent as application/x-www-form-urlencoded', async () => {
+      const res = await post()
+        .set('content-type', 'application/x-www-form-urlencoded')
+        .send(json);
+      expect(res.status).toBe(201);
+      expect(res.body).toEqual({ status: 'accepted' });
+    });
+
+    it('accepts a JSON body sent as text/plain', async () => {
+      const res = await post().set('content-type', 'text/plain').send(json);
+      expect(res.status).toBe(201);
+    });
+
+    it('rejects a non-JSON body with 400 for any content type', async () => {
+      for (const ct of [
+        'application/x-www-form-urlencoded',
+        'text/plain',
+        'application/json',
+      ]) {
+        const res = await post()
+          .set('content-type', ct)
+          .send('type=arrival&x=1');
+        expect(res.status).toBe(400);
+      }
+      expect(await count('events')).toBe(0);
+    });
+
+    it('still serves /health and GET routes', async () => {
+      await request(app.getHttpServer()).get('/health').expect(200);
+    });
+
+    it('accepts lowercase t/z designators, equal to the uppercase form', async () => {
+      await post().send(arrival).expect(201);
+      const res = await post().send({
+        ...arrival,
+        clock: '2026-06-01t07:12:30z',
+      });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: 'duplicate' });
+    });
+
+    it('accepts a lowercase t with no zone', async () => {
+      await post()
+        .send({ ...arrival, clock: '2026-06-01t07:12:30' })
+        .expect(201);
+    });
+
+    it('treats seq "1" and 1 as the same event', async () => {
+      const first = await post().send({ ...arrival, seq: '1' });
+      expect(first.status).toBe(201);
+      const second = await post().send(arrival);
+      expect(second.status).toBe(200);
+      expect(second.body).toEqual({ status: 'duplicate' });
+      expect(await count('events')).toBe(1);
+    });
+
+    it('treats timer_id 5 and "5" as the same event', async () => {
+      await post()
+        .send({ ...arrival, timer_id: 5 })
+        .expect(201);
+      const res = await post().send({ ...arrival, timer_id: '5' });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: 'duplicate' });
+    });
+
+    it('treats a race with string distances as a duplicate of the numeric form', async () => {
+      const race = {
+        type: 'race',
+        race_id: 7,
+        release_at: '2026-06-01T06:00:00Z',
+        entries: [{ ring: 123, loft_id: 'L1' }],
+        distances_m: { L1: 1000 },
+      };
+      await post().send(race).expect(201);
+      const res = await post().send({
+        ...race,
+        race_id: '7',
+        entries: [{ ring: '123', loft_id: 'L1' }],
+        distances_m: { L1: '1000' },
+      });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: 'duplicate' });
+    });
+
+    it.each([
+      ['fractional seq string', { seq: '1.5' }],
+      ['negative seq string', { seq: '-1' }],
+      ['unsafe seq string', { seq: '9007199254740993' }],
+      ['boolean seq', { seq: true }],
+      ['boolean timer_id', { timer_id: true }],
+      ['boolean ring', { ring: false }],
+      ['non-numeric seq', { seq: 'abc' }],
+    ])('still rejects %s with 400', async (_n, patch) => {
+      const res = await post().send({ ...arrival, ...patch });
+      expect(res.status).toBe(400);
+      expect(await count('events')).toBe(0);
+    });
+
+    it('rejects a boolean or non-numeric distances_m value with 400', async () => {
+      for (const d of [true, 'abc', null]) {
+        const res = await post().send({
+          type: 'race',
+          race_id: 'R',
+          release_at: '2026-06-01T06:00:00Z',
+          entries: [],
+          distances_m: { L1: d },
+        });
+        expect(res.status).toBe(400);
+      }
+    });
   });
 
   it('treats a race with reordered entries and distance keys as a duplicate', async () => {
