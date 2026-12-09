@@ -10,7 +10,7 @@ test:
 	docker compose run --rm test
 
 verify:
-	scripts/verify.sh
+	@echo "scripts/verify.sh is added in Task 10" >&2; exit 1
 
 clean-check:
-	scripts/clean-clone-check.sh
+	@echo "scripts/clean-clone-check.sh is added in Task 10" >&2; exit 1

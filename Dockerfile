@@ -13,6 +13,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
+FROM deps AS test
+COPY . .
+
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
@@ -22,6 +25,3 @@ COPY package.json ./
 USER node
 EXPOSE 8080
 CMD ["node", "dist/main.js"]
-
-FROM deps AS test
-COPY . .
