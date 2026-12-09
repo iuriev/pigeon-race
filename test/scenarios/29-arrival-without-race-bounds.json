@@ -9,7 +9,8 @@
     "  Upper bound of the seq 2 unknown = smallest known time after it = 05:50 (the race-less seq 4) <= release -> irrelevant -> finished.",
     "  Without the race-less arrival the upper bound would be 07:00 (seq 5) > release -> blocking -> pending_clock_check -> [].",
     "Timer loft-B: seq 1 arrival of NE-29b with race_id \"\" and seq 2 arrival of NE-29c without race_id: stored, never candidates.",
-    "  seq 3 UA-26-0292 at 06:48 -> 48000 m / 48 min = 1000.00; equal exact speed -> ring asc."
+    "  seq 3 UA-26-0292 at 06:48 -> 48000 m / 48 min = 1000.00; equal exact speed -> ring asc.",
+    "Timer loft-B seq 0: entered bird UA-26-0292 seen at 06:20 with race_id null -> must NOT count as its finish (would give 1655.17); its finish stays the 06:48 arrival."
   ],
   "events": [
     {
@@ -17,10 +18,19 @@
       "race_id": "R-norace",
       "release_at": "2026-06-01T06:00:00Z",
       "entries": [
-        { "ring": "UA-26-0291", "loft_id": "loft-A" },
-        { "ring": "UA-26-0292", "loft_id": "loft-B" }
+        {
+          "ring": "UA-26-0291",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0292",
+          "loft_id": "loft-B"
+        }
       ],
-      "distances_m": { "loft-A": 60000, "loft-B": 48000 }
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 48000
+      }
     },
     {
       "type": "power_on",
@@ -87,12 +97,26 @@
       "race_id": "R-norace",
       "ring": "UA-26-0292",
       "clock": "2026-06-01T06:48:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 0,
+      "race_id": null,
+      "ring": "UA-26-0292",
+      "clock": "2026-06-01T06:20:00Z"
     }
   ],
   "expected": {
     "R-norace": [
-      { "ring": "UA-26-0291", "speed_m_per_min": 1000 },
-      { "ring": "UA-26-0292", "speed_m_per_min": 1000 }
+      {
+        "ring": "UA-26-0291",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0292",
+        "speed_m_per_min": 1000
+      }
     ]
   }
 }

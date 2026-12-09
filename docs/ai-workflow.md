@@ -181,5 +181,7 @@ Every item was fixed in one final wave. The items:
 
 - `scripts/clean-clone-check.sh` passes at the final commit: a fresh clone runs `verify.sh` (29/29 fixtures,
   every complete simulated race equal to the oracle, integrity checks), then `down`/`up` persistence.
-- The `release-verifier` agent (a fresh walkthrough following only the README) was not run; see README "What
-  is missing".
+- The `release-verifier` agent cloned the final commit and followed only the README: PASS (`up` 11 s warm,
+  tests 14 s, `verify.sh` 10 s, persistence across `down`/`up`). Its README nits (detached `up`, `/races` empty
+  for the first minute, fixture races left in the store) were fixed. A last re-review asked for an entered
+  bird's race-less arrival in fixture 29 (it must not count as the finish); added.

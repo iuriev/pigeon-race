@@ -13,12 +13,12 @@ Test task for a Tech Lead (AI-driven development) position. The brief, verbatim:
 ## Quick start (needs only Docker)
 
 ```bash
-docker compose up --build
+docker compose up --build -d   # detached; drop -d to follow the logs in this terminal
 ```
 
 - `http://localhost:8080/`: read-only page with races, results, per-entry report and timer verdicts (refreshes every 5 s).
 - `http://localhost:8080/docs`: Swagger UI. The raw OpenAPI document is at `/docs-json`.
-- `http://localhost:8080/races`: list of known races.
+- `http://localhost:8080/races`: list of known races (empty for about a minute until the simulator delivers its first race).
 
 Notes:
 - `APP_PORT` changes the host port, for example `APP_PORT=9090 docker compose up --build`.
@@ -32,7 +32,7 @@ The host needs only Docker. All tooling runs in containers.
 | Command | What it runs | Time (measured on an Apple Silicon laptop, warm Docker cache) |
 |---|---|---|
 | `docker compose run --rm --build test` (`make test`) | ESLint, `tsc --noEmit`, 385 unit tests (Vitest, incl. 29 scenario fixtures under permutation + duplication), 92 integration tests against real Postgres | ~12 s, plus a few minutes for the first image build |
-| `scripts/verify.sh` (`make verify`) | End to end against the running stack: all 29 scenario fixtures over HTTP (shuffled, re-sent, prefixed ids), the simulator oracle (every complete simulated race must equal the simulator's own expected results) and the clock-integrity checks (the tampered timer is `suspicious`, the honest outage timers are not) | ~1–2 min, mostly waiting for the first simulated race |
+| `scripts/verify.sh` (`make verify`) | End to end against the running stack: all 29 scenario fixtures over HTTP (shuffled, re-sent, prefixed ids), the simulator oracle (every complete simulated race must equal the simulator's own expected results) and the clock-integrity checks (the tampered timer is `suspicious`, the honest outage timers are not). Its fixture races stay in the store and show up in `/races` next to the `sim-` races; `docker compose down -v` resets. | ~1–2 min, mostly waiting for the first simulated race |
 | `scripts/clean-clone-check.sh` (`make clean-check`) | Clones `HEAD` into a temp dir under its own compose project on a free port, runs `verify.sh` there, then `down` / `up` and checks that a race's results survived. Also needs `git`. | ~1.5–2 min (95 s in the last run) |
 
 Always pass `--build` to `docker compose run … test`. Without it Compose reuses a stale test image and runs old code.
@@ -198,6 +198,6 @@ Results do not change because of the tamper finding. The brief says the clock is
 - **Cleanup not done:** the page keeps showing the old tables when switching to a race fails.
 - **Not done at all:** authentication, multi-club tenancy, the other disputes (bird reliability, lost birds, weather), real-time push. The UI is a minimal read-only page.
 - **Reviews:** the Task 10b review (Docker-only verification) came back clean. The final whole-branch review found a simulator/grader id collision, a `400` for arrivals without a race, missing config validation, spec drift and formatting; all of it was fixed in the final wave (see [`docs/ai-workflow.md`](docs/ai-workflow.md#6-final-whole-branch-review)).
-- **Release checks not run:** the `release-verifier` agent (a fresh 30-minute walkthrough that follows only this README) was not run. The multi-arch claim rests on official multi-arch base images and no native addons; it was built and run only on Apple Silicon (arm64), not on amd64.
+- **Release check:** the `release-verifier` agent cloned the final commit and followed only this README (warm cache, arm64): `up` 11 s, tests 14 s, `verify.sh` 10 s, data survived `down`/`up`. The multi-arch claim rests on official multi-arch base images and no native addons; it was built and run only on Apple Silicon (arm64), not on amd64.
 
-Time spent: TBD
+Time spent: about 3 h 45 min wall clock (brief analysis, questions, spec, ADRs and plan ≈ 35 min; implementation of 12 tasks with per-task reviews, the final whole-branch review, its fix wave and release checks ≈ 3 h 10 min). Most of that time agents worked unattended; the human time went into the decisions listed in [`docs/ai-workflow.md`](docs/ai-workflow.md).
