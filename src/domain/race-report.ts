@@ -1,4 +1,5 @@
 import { buildTimerClocks, type TimerClock } from './clock.js';
+import { cmp } from './compare.js';
 import { inferTimerLofts, timerLoftFor, uniqueArrivals, type Arrival, type LoftTier } from './lofts.js';
 import { buildRingIndex } from './rings.js';
 import { roundHalfUp2 } from './rounding.js';
@@ -29,7 +30,7 @@ export interface EntryReport {
 export interface RaceReport {
   raceId: string;
   releaseAt: number;
-  /** In the order of race.entries. */
+  /** Sorted by ring, then loftId (independent of the stored entry order). */
   entries: EntryReport[];
   /** Timers that recorded an arrival tagged with this race, sorted by timerId. */
   timers: { timerId: string; loftId: string | null; tier: LoftTier }[];
@@ -42,26 +43,92 @@ export interface RaceInput {
   ringReplacements: RingReplacement[];
 }
 
-const cmp = (a: string | number, b: string | number): number => (a < b ? -1 : a > b ? 1 : 0);
-
-type TimerOutcome = { kind: 'pending' } | { kind: 'finish'; finish: Finish } | { kind: 'none' };
+function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+  const list = map.get(key);
+  if (list) list.push(value);
+  else map.set(key, [value]);
+}
 
 /**
- * Spec §6.4 step 2 for one timer: walk the bird's candidates in seq order. Unknown time → pending
- * (the true first entry might be this one); time <= release → skip; otherwise → finish.
+ * Known true times of one timer's events in seq order (spec §6.4.2): arrivals with a known offset
+ * (any race) and every clock_check's true_time. Answers bounds for an event at seq s.
  */
-function walkTimer(candidates: Arrival[], clock: TimerClock | undefined, releaseAt: number, tier: LoftTier): TimerOutcome {
+class KnownTimes {
+  private readonly seqs: number[];
+  private readonly prefixMax: number[];
+  private readonly suffixMin: number[];
+
+  constructor(points: { seq: number; time: number }[]) {
+    const sorted = [...points].sort((a, b) => a.seq - b.seq);
+    this.seqs = sorted.map((p) => p.seq);
+    this.prefixMax = [];
+    let max = -Infinity;
+    for (const p of sorted) this.prefixMax.push((max = Math.max(max, p.time)));
+    this.suffixMin = new Array<number>(sorted.length);
+    let min = Infinity;
+    for (let i = sorted.length - 1; i >= 0; i--) this.suffixMin[i] = min = Math.min(min, sorted[i].time);
+  }
+
+  /** First index whose seq is > s (strict) or >= s (non-strict). */
+  private index(s: number, strict: boolean): number {
+    let lo = 0;
+    let hi = this.seqs.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (strict ? this.seqs[mid] <= s : this.seqs[mid] < s) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /** Largest known time among events with seq < s (−Infinity if none). */
+  lower(s: number): number {
+    const i = this.index(s, false);
+    return i > 0 ? this.prefixMax[i - 1] : -Infinity;
+  }
+
+  /** Smallest known time among events with seq > s (+Infinity if none). */
+  upper(s: number): number {
+    const i = this.index(s, true);
+    return i < this.seqs.length ? this.suffixMin[i] : Infinity;
+  }
+}
+
+interface TimerWalk {
+  finish: Finish | null;
+  /** Seqs of unknown-time candidates that precede the finish (or all of them if no finish). */
+  unknownSeqs: number[];
+}
+
+/**
+ * Spec §6.4.3 for one timer: walk candidates in seq order. Known time <= release → skip; the first
+ * known time > release is the finish. Unknown-time candidates before it are collected; whether they
+ * block is decided later against the best finish across timers.
+ */
+function walkTimer(candidates: Arrival[], clock: TimerClock, releaseAt: number, tier: LoftTier): TimerWalk {
+  const unknownSeqs: number[] = [];
   for (const a of candidates) {
-    const offset = clock ? clock.offsetFor(a.seq) : 0;
-    if (offset === null) return { kind: 'pending' };
+    const offset = clock.offsetFor(a.seq);
+    if (offset === null) {
+      unknownSeqs.push(a.seq);
+      continue;
+    }
     const trueTime = a.clock + offset;
     if (trueTime <= releaseAt) continue;
     return {
-      kind: 'finish',
       finish: { timerId: a.timerId, seq: a.seq, ringRead: a.ring, rawClock: a.clock, trueTime, offsetMs: offset, loftTier: tier },
+      unknownSeqs,
     };
   }
-  return { kind: 'none' };
+  return { finish: null, unknownSeqs };
+}
+
+/** Spec §6.5; null when the speed is not a finite number (absurd distance). */
+function speedOf(distanceM: number, flightMs: number): number | null {
+  const raw = (distanceM * 60000) / flightMs;
+  if (!Number.isFinite(raw)) return null;
+  const rounded = roundHalfUp2(raw);
+  return Number.isFinite(rounded) ? rounded : null;
 }
 
 export function computeRaceReport(input: RaceInput): RaceReport {
@@ -79,13 +146,29 @@ export function computeRaceReport(input: RaceInput): RaceReport {
     const bird = rings.birdOf(a.ring);
     const perTimer = byBird.get(bird) ?? new Map<string, Arrival[]>();
     byBird.set(bird, perTimer);
-    perTimer.set(a.timerId, [...(perTimer.get(a.timerId) ?? []), a]);
+    pushTo(perTimer, a.timerId, a);
   }
   for (const perTimer of byBird.values()) for (const list of perTimer.values()) list.sort((x, y) => x.seq - y.seq);
 
   const timerIds = [...new Set(arrivals.filter((a) => a.raceId === race.raceId).map((a) => a.timerId))].sort(cmp);
   const timers = timerIds.map((timerId) => ({ timerId, ...timerLoftFor(timerId, race, inferred) }));
   const timerLoft = new Map(timers.map((t) => [t.timerId, t]));
+
+  // Known-time points per timer; the bound index is built lazily, only for timers with unknown candidates.
+  const pointsByTimer = new Map<string, { seq: number; time: number }[]>();
+  for (const a of arrivals) {
+    const time = clocks.get(a.timerId)?.trueTime(a.seq, a.clock) ?? null;
+    if (time !== null) pushTo(pointsByTimer, a.timerId, { seq: a.seq, time });
+  }
+  for (const e of input.timerEvents) {
+    if (e.type === 'clock_check') pushTo(pointsByTimer, e.timerId, { seq: e.seq, time: e.trueTime });
+  }
+  const knownCache = new Map<string, KnownTimes>();
+  const knownTimes = (timerId: string): KnownTimes => {
+    let k = knownCache.get(timerId);
+    if (!k) knownCache.set(timerId, (k = new KnownTimes(pointsByTimer.get(timerId) ?? [])));
+    return k;
+  };
 
   const entriesPerBird = new Map<string, number>();
   for (const e of race.entries) {
@@ -103,33 +186,49 @@ export function computeRaceReport(input: RaceInput): RaceReport {
     if ((entriesPerBird.get(bird) ?? 0) > 1) return { ...base, status: 'ambiguous' };
     if (distanceM === null || !Number.isFinite(distanceM) || distanceM <= 0) return { ...base, status: 'invalid_entry' };
 
-    let pending = false;
-    let best: Finish | null = null;
+    const walks: { timerId: string; walk: TimerWalk }[] = [];
     for (const [timerId, candidates] of byBird.get(bird) ?? new Map<string, Arrival[]>()) {
       const resolved = timerLoft.get(timerId);
-      if (!resolved || (resolved.loftId !== null && resolved.loftId !== loftId)) continue;
-      const outcome = walkTimer(candidates, clocks.get(timerId), race.releaseAt, resolved.tier);
-      if (outcome.kind === 'pending') pending = true;
-      else if (outcome.kind === 'finish') {
-        const f = outcome.finish;
-        if (!best || f.trueTime < best.trueTime || (f.trueTime === best.trueTime && cmp(f.timerId, best.timerId) < 0)) best = f;
-      }
+      const clock = clocks.get(timerId);
+      if (!resolved || !clock || (resolved.loftId !== null && resolved.loftId !== loftId)) continue;
+      walks.push({ timerId, walk: walkTimer(candidates, clock, race.releaseAt, resolved.tier) });
     }
 
-    // Spec §6.4 step 3: an unknown time is unbounded, so any pending eligible timer could be earlier.
-    if (pending) return { ...base, status: 'pending_clock_check' };
+    let best: Finish | null = null;
+    for (const { walk: { finish: f } } of walks) {
+      if (f && (!best || f.trueTime < best.trueTime || (f.trueTime === best.trueTime && cmp(f.timerId, best.timerId) < 0))) best = f;
+    }
+
+    // Spec §6.4.2–3: an unknown candidate is irrelevant if it provably happened at or before release
+    // (upper bound) or at or after the best known finish (lower bound); otherwise it blocks.
+    const bestTime = best ? best.trueTime : Infinity;
+    const blocking = walks.some(({ timerId, walk }) =>
+      walk.unknownSeqs.some((s) => {
+        const k = knownTimes(timerId);
+        return k.upper(s) > race.releaseAt && k.lower(s) < bestTime;
+      }),
+    );
+
+    if (blocking) return { ...base, status: 'pending_clock_check' };
     if (!best) return { ...base, status: 'not_arrived' };
-    const minutes = (best.trueTime - race.releaseAt) / 60000;
-    return { ...base, status: 'finished', finish: best, speedMPerMin: roundHalfUp2(distanceM / minutes) };
+    const speed = speedOf(distanceM, best.trueTime - race.releaseAt);
+    // Spec §6.5: a non-finite speed (absurd distance) makes the entry invalid instead of failing the race.
+    if (speed === null) return { ...base, status: 'invalid_entry' };
+    return { ...base, status: 'finished', finish: best, speedMPerMin: speed };
   });
 
+  entries.sort((a, b) => cmp(a.ring, b.ring) || cmp(a.loftId, b.loftId));
   return { raceId: race.raceId, releaseAt: race.releaseAt, entries, timers };
 }
+
+type FinishedEntry = EntryReport & { status: 'finished'; speedMPerMin: number };
+const isFinished = (e: EntryReport): e is FinishedEntry =>
+  e.status === 'finished' && e.speedMPerMin !== null && Number.isFinite(e.speedMPerMin);
 
 /** Spec §5.2: finished entries only, speed desc, then ring asc (plain code-unit comparison). */
 export function toResults(report: RaceReport): { ring: string; speed_m_per_min: number }[] {
   return report.entries
-    .filter((e) => e.status === 'finished' && e.speedMPerMin !== null)
-    .map((e) => ({ ring: e.ring, speed_m_per_min: e.speedMPerMin as number }))
+    .filter(isFinished)
+    .map((e) => ({ ring: e.ring, speed_m_per_min: e.speedMPerMin }))
     .sort((a, b) => b.speed_m_per_min - a.speed_m_per_min || cmp(a.ring, b.ring));
 }

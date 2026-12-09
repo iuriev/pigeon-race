@@ -61,6 +61,54 @@ describe('inferTimerLofts', () => {
     expect(m.get('T')).toBe('B');
   });
 
+  it('counts distinct (race, bird) pairs, not arrivals, and breaks ties by claimed lofts', () => {
+    const r = race('R1', [['a', 'A'], ['b', 'B']]);
+    const m = inferTimerLofts([r], [
+      arr('T-b', 1, 'R1', 'a'),
+      arr('T-b', 2, 'R1', 'a'),
+      arr('T-b', 3, 'R1', 'a'),
+      arr('T-b', 4, 'R1', 'b'),
+      arr('T-a', 1, 'R1', 'a'),
+    ], noReps);
+    // T-b: A=1 pair, B=1 pair -> tie; A is T-a's unique max -> B remains
+    expect(Object.fromEntries(m)).toEqual({ 'T-a': 'A', 'T-b': 'B' });
+  });
+
+  it('counts the same bird in two races as two pairs', () => {
+    const m = inferTimerLofts([R1, R2], [
+      arr('T', 1, 'R1', 'b1'),
+      arr('T', 2, 'R2', 'b1'),
+      arr('T', 3, 'R1', 'a1'),
+    ], noReps);
+    expect(m.get('T')).toBe('B');
+  });
+
+  it('stays null when the tie-break leaves zero or several lofts', () => {
+    const r = race('R', [['a', 'A'], ['b', 'B'], ['c', 'C']]);
+    const none = inferTimerLofts([r], [
+      arr('T', 1, 'R', 'a'), arr('T', 2, 'R', 'b'),
+      arr('U', 1, 'R', 'a'), arr('V', 1, 'R', 'b'),
+    ], noReps);
+    expect(none.get('T')).toBeNull();
+    const several = inferTimerLofts([r], [
+      arr('T', 1, 'R', 'a'), arr('T', 2, 'R', 'b'), arr('T', 3, 'R', 'c'),
+      arr('U', 1, 'R', 'a'),
+    ], noReps);
+    expect(several.get('T')).toBeNull();
+  });
+
+  it('does not chain tie-breaks (single pass)', () => {
+    const r = race('R', [['a', 'A'], ['b', 'B'], ['c', 'C']]);
+    // U ties A/B (unresolved in pass 1); T ties B/C. Only pass-1 unique maxima count as claimed.
+    const m = inferTimerLofts([r], [
+      arr('U', 1, 'R', 'a'), arr('U', 2, 'R', 'b'),
+      arr('T', 1, 'R', 'b'), arr('T', 2, 'R', 'c'),
+      arr('W', 1, 'R', 'a'),
+    ], noReps);
+    expect(m.get('U')).toBe('B');
+    expect(m.get('T')).toBeNull();
+  });
+
   it('counts a duplicated (timerId, seq) arrival once', () => {
     const a = arr('T', 1, 'R1', 'a1');
     const m = inferTimerLofts([R1], [a, a, arr('T', 2, 'R1', 'b1')], noReps);

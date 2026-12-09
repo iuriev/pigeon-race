@@ -1,14 +1,13 @@
+import { cmp } from './compare.js';
 import type { RingIndex } from './rings.js';
 import type { RaceDef, TimerEvent } from './types.js';
 
 export type Arrival = Extract<TimerEvent, { type: 'arrival' }>;
 export type LoftTier = 'explicit' | 'inferred' | 'unknown';
 
-const cmp = (a: string | number, b: string | number): number => (a < b ? -1 : a > b ? 1 : 0);
-
 /**
  * One arrival per (timerId, seq). Ingestion already enforces this; the domain repeats it so that
- * duplicated input never changes a count. If two differ (should not happen), the smallest by
+ * duplicated input never changes a result. If two differ (should not happen), the smallest by
  * (raceId, ring, clock) wins, so the choice does not depend on input order.
  */
 export function uniqueArrivals(arrivals: Arrival[]): Arrival[] {
@@ -24,10 +23,11 @@ export function uniqueArrivals(arrivals: Arrival[]): Arrival[] {
 }
 
 /**
- * Spec §6.2 tier 2 (ADR-0003). For each timer, count the loftId of the entry matched by every
- * arrival it recorded, across all races and including pre-release arrivals. An arrival counts only
+ * Spec §6.2 tier 2 (ADR-0003). Per timer and loft, count the distinct (raceId, bird) pairs of entered
+ * birds the timer recorded across all races (pre-release arrivals included); an arrival counts only
  * if its race is known and its bird matches exactly one entry of that race. Unique maximum → that
- * loft; tie or no countable arrival → null. Every timer that has any arrival gets a key.
+ * loft. On a tie, drop tied lofts that are another timer's unique-maximum loft; if exactly one tied
+ * loft remains it wins, else null (single pass). Every timer that has any arrival gets a key.
  */
 export function inferTimerLofts(races: RaceDef[], arrivals: Arrival[], rings: RingIndex): Map<string, string | null> {
   // raceId -> bird -> loftIds of the entries with that bird
@@ -36,35 +36,54 @@ export function inferTimerLofts(races: RaceDef[], arrivals: Arrival[], rings: Ri
     const byBird = new Map<string, string[]>();
     for (const e of race.entries) {
       const bird = rings.birdOf(e.ring);
-      byBird.set(bird, [...(byBird.get(bird) ?? []), e.loftId]);
+      const list = byBird.get(bird);
+      if (list) list.push(e.loftId);
+      else byBird.set(bird, [e.loftId]);
     }
     entriesByRace.set(race.raceId, byBird);
   }
 
-  const counts = new Map<string, Map<string, number>>();
-  for (const a of uniqueArrivals(arrivals)) {
-    const perTimer = counts.get(a.timerId) ?? new Map<string, number>();
-    counts.set(a.timerId, perTimer);
-    const lofts = entriesByRace.get(a.raceId)?.get(rings.birdOf(a.ring));
+  // timerId -> loftId -> set of "raceId\0bird"
+  const pairs = new Map<string, Map<string, Set<string>>>();
+  for (const a of arrivals) {
+    const perTimer = pairs.get(a.timerId) ?? new Map<string, Set<string>>();
+    pairs.set(a.timerId, perTimer);
+    const bird = rings.birdOf(a.ring);
+    const lofts = entriesByRace.get(a.raceId)?.get(bird);
     if (!lofts || lofts.length !== 1) continue;
-    perTimer.set(lofts[0], (perTimer.get(lofts[0]) ?? 0) + 1);
+    const set = perTimer.get(lofts[0]) ?? new Set<string>();
+    perTimer.set(lofts[0], set);
+    set.add(`${a.raceId}\u0000${bird}`);
   }
 
-  const out = new Map<string, string | null>();
-  for (const [timerId, perTimer] of counts) {
-    let best: string | null = null;
+  // Pass 1: the lofts with the maximum count, per timer.
+  const top = new Map<string, string[]>();
+  for (const [timerId, perTimer] of pairs) {
+    let best: string[] = [];
     let bestCount = 0;
-    let tie = false;
-    for (const [loftId, n] of perTimer) {
-      if (n > bestCount) {
-        best = loftId;
-        bestCount = n;
-        tie = false;
-      } else if (n === bestCount) {
-        tie = true;
+    for (const [loftId, set] of perTimer) {
+      if (set.size > bestCount) {
+        best = [loftId];
+        bestCount = set.size;
+      } else if (set.size === bestCount) {
+        best.push(loftId);
       }
     }
-    out.set(timerId, tie ? null : best);
+    top.set(timerId, best);
+  }
+  const claimed = new Set<string>();
+  for (const lofts of top.values()) if (lofts.length === 1) claimed.add(lofts[0]);
+
+  // Pass 2 (tie-break, uses only pass-1 results): a tied timer is never a unique maximum itself,
+  // so every claimed loft belongs to another timer.
+  const out = new Map<string, string | null>();
+  for (const [timerId, lofts] of top) {
+    if (lofts.length <= 1) {
+      out.set(timerId, lofts[0] ?? null);
+      continue;
+    }
+    const remaining = lofts.filter((l) => !claimed.has(l));
+    out.set(timerId, remaining.length === 1 ? remaining[0] : null);
   }
   return out;
 }

@@ -177,6 +177,92 @@ describe('computeRaceReport / toResults', () => {
     expect(entry(rep, 'a')).toMatchObject({ status: 'finished', speedMPerMin: 1000 });
   });
 
+  it('lets a resident with one bird beat a visitor entering three times (distinct-pair inference)', () => {
+    const r = race([['a', 'A'], ['b', 'B']], { A: 60000, B: 45500 });
+    const rep = report(r, [
+      arrival('T-b', 1, 'a', at('06:40:00')),
+      arrival('T-b', 2, 'a', at('06:41:00')),
+      arrival('T-b', 3, 'a', at('06:42:00')),
+      arrival('T-b', 4, 'b', at('06:50:00')),
+      arrival('T-a', 1, 'a', at('07:00:00')),
+    ]);
+    expect(rep.timers).toEqual([
+      { timerId: 'T-a', loftId: 'A', tier: 'inferred' },
+      { timerId: 'T-b', loftId: 'B', tier: 'inferred' },
+    ]);
+    expect(toResults(rep)).toEqual([
+      { ring: 'a', speed_m_per_min: 1000 },
+      { ring: 'b', speed_m_per_min: 910 },
+    ]);
+  });
+
+  it('is pending when an earlier-seq unknown arrival precedes a known finish on the same timer', () => {
+    const rep = report(ABC, [
+      powerOn('A', 10, 0),
+      arrival('A', 11, 'a', 500),
+      powerOn('A', 12, 0),
+      arrival('A', 13, 'a', 1_000_000),
+      check('A', 14, 2_000_000, at('07:00:00') + 1_000_000),
+    ]);
+    expect(entry(rep, 'a')).toMatchObject({ status: 'pending_clock_check', finish: null, speedMPerMin: null });
+    expect(toResults(rep)).toEqual([]);
+  });
+
+  it('is pending when another eligible timer has an unbounded unknown arrival', () => {
+    const r = race([['a', 'A']]);
+    const rep = report(r, [arrival('X', 1, 'a', at('07:00:00')), powerOn('Y', 1, 0), arrival('Y', 2, 'a', 500)]);
+    expect(rep.timers).toEqual([
+      { timerId: 'X', loftId: 'A', tier: 'inferred' },
+      { timerId: 'Y', loftId: 'A', tier: 'inferred' },
+    ]);
+    expect(entry(rep, 'a').status).toBe('pending_clock_check');
+    expect(toResults(rep)).toEqual([]);
+  });
+
+  it('ignores an unknown arrival bounded before release by a later known time', () => {
+    const rep = report(ABC, [
+      powerOn('A', 1, 0),
+      arrival('A', 2, 'a', 500), // its segment has no check
+      powerOn('A', 3, 0),
+      check('A', 4, 100, at('04:30:00')), // offset = 04:30 - 100 ms
+      arrival('A', 5, 'a', at('05:00:00') - at('04:30:00') + 100),
+      arrival('A', 6, 'a', at('07:00:00') - at('04:30:00') + 100),
+    ]);
+    expect(entry(rep, 'a')).toMatchObject({ status: 'finished', speedMPerMin: 1000 });
+    expect(entry(rep, 'a').finish?.seq).toBe(6);
+  });
+
+  it('ignores an unknown arrival bounded after the best finish on another timer', () => {
+    const r = race([['a', 'A']]);
+    const rep = report(r, [
+      arrival('X', 1, 'a', at('07:00:00')),
+      check('Y', 1, 12345, at('07:30:00')),
+      powerOn('Y', 2, 0),
+      arrival('Y', 3, 'a', 500),
+    ]);
+    expect(entry(rep, 'a')).toMatchObject({ status: 'finished', speedMPerMin: 1000 });
+    expect(entry(rep, 'a').finish?.timerId).toBe('X');
+  });
+
+  it('marks an entry invalid when its speed is not finite and still ranks the rest', () => {
+    const r = race([['a', 'A'], ['b', 'B']], { A: Number.MAX_VALUE, B: 45500 });
+    const rep = report(r, [arrival('A', 1, 'a', RELEASE + 1), arrival('B', 1, 'b', at('06:50:00'))]);
+    expect(entry(rep, 'a')).toMatchObject({ status: 'invalid_entry', finish: null, speedMPerMin: null });
+    expect(toResults(rep)).toEqual([{ ring: 'b', speed_m_per_min: 910 }]);
+  });
+
+  it('marks an entry invalid when a huge distance overflows over a normal flight', () => {
+    const r = race([['a', 'A'], ['b', 'B']], { A: 1.7e308, B: 45500 });
+    const rep = report(r, [arrival('A', 1, 'a', at('06:30:00')), arrival('B', 1, 'b', at('06:50:00'))]);
+    expect(entry(rep, 'a').status).toBe('invalid_entry');
+    expect(toResults(rep)).toEqual([{ ring: 'b', speed_m_per_min: 910 }]);
+  });
+
+  it('orders report entries by ring regardless of stored entry order', () => {
+    const r = race([['c', 'C'], ['a', 'A'], ['b', 'B']]);
+    expect(report(r, []).entries.map((e) => e.ring)).toEqual(['a', 'b', 'c']);
+  });
+
   it('finishes a bird read under its replaced ring and reports the entry ring', () => {
     const r = race([['UA-1', 'A']]);
     const events = [arrival('A', 1, 'UA-9', at('07:00:00'))];
