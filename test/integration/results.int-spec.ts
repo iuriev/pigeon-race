@@ -33,12 +33,26 @@ describe('race results and report', () => {
     http().get(`/races/${encodeURIComponent(raceId)}/report`);
 
   /** Sequential on purpose: the shuffled order is the real arrival order. */
-  async function postAll(events: RawEvent[]): Promise<void> {
+  async function postAll(events: RawEvent[]): Promise<string[]> {
+    const statuses: string[] = [];
     for (const e of events) {
       const res = await http().post('/events').send(e);
       expect([200, 201], JSON.stringify(res.body)).toContain(res.status);
       expect(['accepted', 'duplicate']).toContain(res.body.status);
+      statuses.push(res.body.status as string);
     }
+    return statuses;
+  }
+
+  /** Seeded shuffle with re-sends; guarantees at least one re-sent event per fixture. */
+  function deliveryFor(file: string, events: RawEvent[]): RawEvent[] {
+    const rand = mulberry32(fnv1a(`int:${file}`));
+    const out = shuffleWithDuplicates(events, rand);
+    if (out.length === events.length) {
+      const copy = structuredClone(events[Math.floor(rand() * events.length)]);
+      out.splice(Math.floor(rand() * (out.length + 1)), 0, copy);
+    }
+    return out;
   }
 
   const scenarios = loadScenarios();
@@ -50,11 +64,10 @@ describe('race results and report', () => {
   it.each(scenarios.map((s) => [s.file, s] as const))(
     '%s: shuffled, duplicated HTTP delivery gives the expected results',
     async (_file, { file, events, expected }) => {
-      const delivered = shuffleWithDuplicates(
-        events,
-        mulberry32(fnv1a(`int:${file}`)),
-      );
-      await postAll(delivered);
+      const delivered = deliveryFor(file, events);
+      expect(delivered.length).toBeGreaterThan(events.length);
+      const statuses = await postAll(delivered);
+      expect(statuses).toContain('duplicate');
       const repo = app.get(RaceContextRepository);
       for (const [raceId, want] of Object.entries(expected)) {
         const res = await results(raceId);
