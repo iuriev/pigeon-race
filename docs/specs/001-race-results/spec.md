@@ -116,8 +116,10 @@ be able to make them meaningful later.
 Validation rules (structural → `400`):
 - Timestamps: ISO 8601 (brief example `2026-06-01T07:12:30Z`) with `Z` or an explicit
   offset, normalized to UTC; no offset → treated as UTC. Millisecond precision
-  (sub-ms truncated).
-- `seq`: non-negative integer. Strings for ids/rings (non-empty). `entries` an array of
+  (sub-ms truncated). A date-only value or an impossible calendar date (`2026-02-30`) is
+  unparseable → `400` (an event instant needs a time; silently rolling dates over would corrupt data).
+- `seq`: non-negative safe integer (≤ 2^53−1; larger values cannot be compared exactly → `400`).
+  Ids must not be blank (whitespace-only → `400`); otherwise ids are opaque and kept verbatim. Strings for ids/rings (non-empty). `entries` an array of
   `{ring, loft_id}`, `distances_m` an object of numbers.
 
 Semantic issues (→ still `2xx`, handled at compute time):
