@@ -115,7 +115,7 @@ be able to make them meaningful later.
 
 Validation rules (structural → `400`):
 - Timestamps: ISO 8601 (brief example `2026-06-01T07:12:30Z`) with `Z` or an explicit
-  offset, normalized to UTC; no offset → treated as UTC. Millisecond precision
+  offset (extended `+hh:mm` or basic `+hhmm`), normalized to UTC; no offset → treated as UTC. Millisecond precision
   (sub-ms truncated). A date-only value or an impossible calendar date (`2026-02-30`) is
   unparseable → `400` (an event instant needs a time; silently rolling dates over would corrupt data).
 - `seq`: non-negative safe integer (≤ 2^53−1; larger values cannot be compared exactly → `400`).
@@ -138,8 +138,10 @@ Semantic issues (→ still `2xx`, handled at compute time):
 - Unknown `race_id` (no `race` event received) → `404`.
 - Otherwise `200` with `[{ "ring": string, "speed_m_per_min": number }]`:
   only birds from `entries` that finished with a determinable time; `ring` exactly as in
-  `entries`; sorted by speed desc, ties by `ring` asc; speed rounded to 2 decimals
-  half-up (decimal-safe rounding, not `toFixed`). No other fields.
+  `entries`; sorted by exact (unrounded) speed desc, exact ties by `ring` asc — the brief
+  says "from the fastest", so birds whose speeds round to the same value keep their true
+  order; speed rounded to 2 decimals half-up only for output (decimal-safe rounding, not
+  `toFixed`). No other fields.
 - Results reflect all events received so far; they change as late events arrive
   (eventual correctness — ADR-0002).
 
