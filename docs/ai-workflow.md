@@ -156,8 +156,8 @@ The model in each agent's frontmatter is the default. The orchestrator overrode 
 
 ### 6. Final whole-branch review
 
-After the last task, one reviewer read the whole branch (code, tests, scripts and docs) against the brief,
-not just a task diff. It returned **FIX FIRST**, and every item was fixed in one final wave. The items:
+After the last task, a review of the whole branch, rather than a single task diff, returned **FIX FIRST**.
+Every item was fixed in one final wave. The items:
 
 - **Simulator ids could collide with a grader's ids.** This is the clearest example of why a whole-branch
   review matters. The simulator used timers and lofts `loft-01..06`. Loft inference (ADR-0003) counts a
@@ -165,7 +165,7 @@ not just a task diff. It returned **FIX FIRST**, and every item was fixed in one
   be outvoted by the simulator's `loft-01` arrivals, and its inferred loft would flip. The grader's birds would
   then match no timer, and their results would be zero. Every per-task review had passed: the simulator,
   inference and grading were each correct on their own, and the risk only shows when they are read together.
-  The reviewer reproduced it. Fix: simulator ids are now `sim-loft-01..06`. An integration test pins both
+  The collision was verified. Fix: simulator ids are now `sim-loft-01..06`. An integration test pins both
   sides: namespaced ids keep the grader race intact, and the same data with shared ids zeroes it.
 - An `arrival` with `race_id` null, `""` or missing got `400`. The brief says timers record birds that were not
   entered in any race, and ADR-0006 reserves 4xx for "can never become valid". Such arrivals are now accepted
