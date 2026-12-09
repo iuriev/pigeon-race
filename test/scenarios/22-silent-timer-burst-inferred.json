@@ -1,0 +1,154 @@
+{
+  "name": "22-silent-timer-burst-inferred",
+  "fact": "A timer can stay silent for hours and then send everything at once; events arrive in any order, the race event can come last and be re-sent. Timer ids (T-N1, T-N2) differ from loft ids, so lofts are inferred (spec 6.2); a visitor's earlier entry into a foreign loft must not count.",
+  "notes": [
+    "Release 06:00:00Z. The race event is delivered last, twice (the retry has entries/keys reordered and '+00:00' -> same normalized payload).",
+    "T-N1 burst (seqs cross 999 -> 1000): 998 UA-26-0221 at 05:45 (segment 0, pre-release); 999 power_on (reset 2000-01-01T00:00);",
+    "  1000 UA-26-0223 clock 00:30; 1001 UA-26-0221 clock 00:40; 1002 UA-26-0222 clock 01:10; 1003 check clock 03:00 = true 09:00 -> offset +06:00 (following check).",
+    "  -> 1000 = 06:30, 1001 = 06:40, 1002 = 07:10.",
+    "T-N2 (no outage): 5 UA-26-0223 at 06:45; 6 UA-26-0224 at 06:54.",
+    "Inference (distinct (race, bird) pairs): T-N1 loft-A {0221, 0222} = 2, loft-B {0223} = 1 -> loft-A. T-N2 loft-B {0223, 0224} = 2 -> loft-B.",
+    "UA-26-0221 loft-A: 06:40 -> 40 min -> 70000 / 40 = 1750.00",
+    "UA-26-0223 loft-B: T-N1 visit at 06:30 ignored (loft-A); T-N2 06:45 -> 63000 / 45 = 1400.00 (ring-only would give 2100.00)",
+    "UA-26-0224 loft-B: 54 min -> 63000 / 54 = 1166.666... -> 1166.67",
+    "UA-26-0222 loft-A: 07:10 -> 70 min -> 70000 / 70 = 1000.00",
+    "Wrong implementation: string-sorted seqs put 998/999 after 1000-1003, so the burst arrivals look like segment 0 (year 2000, before release) -> T-N1 birds missing."
+  ],
+  "events": [
+    {
+      "type": "arrival",
+      "timer_id": "T-N2",
+      "seq": 6,
+      "race_id": "R-silent22",
+      "ring": "UA-26-0224",
+      "clock": "2026-06-01T06:54:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-N2",
+      "seq": 5,
+      "race_id": "R-silent22",
+      "ring": "UA-26-0223",
+      "clock": "2026-06-01T06:45:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-N1",
+      "seq": 1002,
+      "race_id": "R-silent22",
+      "ring": "UA-26-0222",
+      "clock": "2000-01-01T01:10:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "T-N1",
+      "seq": 1003,
+      "clock": "2000-01-01T03:00:00Z",
+      "true_time": "2026-06-01T09:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-N1",
+      "seq": 1000,
+      "race_id": "R-silent22",
+      "ring": "UA-26-0223",
+      "clock": "2000-01-01T00:30:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "T-N1",
+      "seq": 999,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-N1",
+      "seq": 1001,
+      "race_id": "R-silent22",
+      "ring": "UA-26-0221",
+      "clock": "2000-01-01T00:40:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-N1",
+      "seq": 998,
+      "race_id": "R-silent22",
+      "ring": "UA-26-0221",
+      "clock": "2026-06-01T05:45:00Z"
+    },
+    {
+      "type": "race",
+      "race_id": "R-silent22",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0221",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0222",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0223",
+          "loft_id": "loft-B"
+        },
+        {
+          "ring": "UA-26-0224",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 70000,
+        "loft-B": 63000
+      }
+    },
+    {
+      "distances_m": {
+        "loft-B": 63000,
+        "loft-A": 70000
+      },
+      "entries": [
+        {
+          "loft_id": "loft-B",
+          "ring": "UA-26-0224"
+        },
+        {
+          "loft_id": "loft-B",
+          "ring": "UA-26-0223"
+        },
+        {
+          "loft_id": "loft-A",
+          "ring": "UA-26-0222"
+        },
+        {
+          "loft_id": "loft-A",
+          "ring": "UA-26-0221"
+        }
+      ],
+      "release_at": "2026-06-01T06:00:00+00:00",
+      "race_id": "R-silent22",
+      "type": "race"
+    }
+  ],
+  "expected": {
+    "R-silent22": [
+      {
+        "ring": "UA-26-0221",
+        "speed_m_per_min": 1750
+      },
+      {
+        "ring": "UA-26-0223",
+        "speed_m_per_min": 1400
+      },
+      {
+        "ring": "UA-26-0224",
+        "speed_m_per_min": 1166.67
+      },
+      {
+        "ring": "UA-26-0222",
+        "speed_m_per_min": 1000
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "name": "19-rounding-half-up",
+  "fact": "speed_m_per_min is distance / flight time in metres per minute, rounded to two decimals; spec 5.2 fixes half-up decimal rounding (not toFixed, no double rounding).",
+  "notes": [
+    "Release 06:00:00Z; every bird enters its own loft at 07:00:00Z -> 60 min, speed = distance / 60 (exact decimal).",
+    "UA-26-0192 loft-B 74073.9 m -> 1234.565 -> 1234.57",
+    "UA-26-0191 loft-A 60000.3 m -> 1000.005 -> 1000.01 (x.toFixed(2) gives 1000.00)",
+    "UA-26-0194 loft-D 60.3 m -> 1.005 -> 1.01 (x.toFixed(2) and Math.round(x * 100) / 100 both give 1.00)",
+    "UA-26-0193 loft-C 60.27 m -> 1.0045 -> 1.00 (decimal double rounding 1.0045 -> 1.005 -> 1.01 would be wrong)"
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-round19",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0191",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0192",
+          "loft_id": "loft-B"
+        },
+        {
+          "ring": "UA-26-0193",
+          "loft_id": "loft-C"
+        },
+        {
+          "ring": "UA-26-0194",
+          "loft_id": "loft-D"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 60000.3,
+        "loft-B": 74073.9,
+        "loft-C": 60.27,
+        "loft-D": 60.3
+      }
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-round19",
+      "ring": "UA-26-0191",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-round19",
+      "ring": "UA-26-0192",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-C",
+      "seq": 1,
+      "race_id": "R-round19",
+      "ring": "UA-26-0193",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-D",
+      "seq": 1,
+      "race_id": "R-round19",
+      "ring": "UA-26-0194",
+      "clock": "2026-06-01T07:00:00Z"
+    }
+  ],
+  "expected": {
+    "R-round19": [
+      {
+        "ring": "UA-26-0192",
+        "speed_m_per_min": 1234.57
+      },
+      {
+        "ring": "UA-26-0191",
+        "speed_m_per_min": 1000.01
+      },
+      {
+        "ring": "UA-26-0194",
+        "speed_m_per_min": 1.01
+      },
+      {
+        "ring": "UA-26-0193",
+        "speed_m_per_min": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "name": "17-two-outages-reverse-checks",
+  "fact": "Every outage resets the clock and sends power_on; the judge's later clock_check fixes only that segment. Checks of different outages are delivered in reverse order and the reset value is the same each time, so a segment-blind offset looks plausible.",
+  "notes": [
+    "Release 06:00:00Z. Every power_on resets the clock to 2000-01-01T00:00Z. Checks delivered in reverse seq order.",
+    "Timer loft-A (90000 m):",
+    "  1 power_on (seg 1); 2 UA-26-0171 clock 00:50 (seg 1 has NO check -> unknown); 3 power_on (seg 2);",
+    "  4 check clock 00:20 = true 07:20 -> seg 2 offset +07:00; 5 UA-26-0172 clock 00:30 -> 07:30; 6 power_on (seg 3);",
+    "  7 UA-26-0173 clock 00:05; 8 check clock 00:10 = true 07:40 -> seg 3 offset +07:30 -> seq 7 = 07:35.",
+    "  Bounds for seq 2 (spec 6.4.2): lower = none (-inf); upper = min known after = 07:20 (seq 4) > release; bird has no known finish -> blocking -> UA-26-0171 pending, excluded.",
+    "  UA-26-0172: 90 min -> 90000 / 90 = 1000.00",
+    "  UA-26-0173: 95 min -> 90000 / 95 = 947.368... -> 947.37",
+    "Timer loft-B (60000 m): 1 power_on; 2 check clock 00:10 = true 06:10 (offset +06:00); 5 UA-26-0174 clock 00:50; 6 check clock 01:00 = true 07:02 (offset +06:02, inconsistent).",
+    "  Spec 6.3: nearest check in the segment, PRECEDING preferred -> seq 2 -> 06:50 -> 50 min -> 60000 / 50 = 1200.00",
+    "Wrong implementations: segment-blind nearest check gives 0171 = 00:50 + 07:00 = 07:50 (818.18, wrongly included) and 0173 = 00:05 + 07:00 = 07:05 (1384.62);",
+    "  nearest-by-distance check for 0174 uses seq 6 -> 06:52 -> 1153.85."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-outages17",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0171",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0172",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0173",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0174",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 90000,
+        "loft-B": 60000
+      }
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 8,
+      "clock": "2000-01-01T00:10:00Z",
+      "true_time": "2026-06-01T07:40:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-B",
+      "seq": 6,
+      "clock": "2000-01-01T01:00:00Z",
+      "true_time": "2026-06-01T07:02:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 7,
+      "race_id": "R-outages17",
+      "ring": "UA-26-0173",
+      "clock": "2000-01-01T00:05:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 6,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 5,
+      "race_id": "R-outages17",
+      "ring": "UA-26-0172",
+      "clock": "2000-01-01T00:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 5,
+      "race_id": "R-outages17",
+      "ring": "UA-26-0174",
+      "clock": "2000-01-01T00:50:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 4,
+      "clock": "2000-01-01T00:20:00Z",
+      "true_time": "2026-06-01T07:20:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 3,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "race_id": "R-outages17",
+      "ring": "UA-26-0171",
+      "clock": "2000-01-01T00:50:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-B",
+      "seq": 2,
+      "clock": "2000-01-01T00:10:00Z",
+      "true_time": "2026-06-01T06:10:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "clock": "2000-01-01T00:00:00Z"
+    }
+  ],
+  "expected": {
+    "R-outages17": [
+      {
+        "ring": "UA-26-0174",
+        "speed_m_per_min": 1200
+      },
+      {
+        "ring": "UA-26-0172",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0173",
+        "speed_m_per_min": 947.37
+      }
+    ]
+  }
+}

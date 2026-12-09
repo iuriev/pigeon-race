@@ -1,0 +1,157 @@
+{
+  "name": "25-unknown-bound-boundaries",
+  "fact": "After an outage the true time of an entry is unknown until the judge's clock_check; seq order is real-time order, so known neighbours bound it (spec 6.4.2). Boundaries: upper bound == release is irrelevant, lower bound == best finish is irrelevant, upper bound release + 1 ms blocks.",
+  "notes": [
+    "Release 06:00:00.000Z, every power_on resets the clock to 2000-01-01T00:00Z.",
+    "Timer loft-A: 1 power_on; 2 UA-26-0251 clock 00:10 (seg 1, no check -> unknown); 3 power_on; 4 check clock 00:00 = true 06:00:00.000;",
+    "  5 UA-26-0251 clock 01:00 -> 07:00; 6 UA-26-0253 clock 01:20 -> 07:20.",
+    "  seq 2 upper bound = min(06:00, 07:00, 07:20) = 06:00 <= release -> irrelevant. UA-26-0251: 60000 / 60 = 1000.00 (a strict '<' bound check would leave it pending).",
+    "Timer T-X: 1 power_on; 2 check clock 00:00 = true 07:20; 3 power_on; 4 UA-26-0253 clock 00:01 (seg 2, no check -> unknown).",
+    "  Inference: T-X recorded only UA-26-0253 (loft-A) -> loft-A (eligible).",
+    "  seq 4 lower bound = 07:20 (seq 2) >= best known finish 07:20 (loft-A seq 6) -> irrelevant. UA-26-0253: 80 min -> 60000 / 80 = 750.00 (a '>' comparison would leave it pending).",
+    "Timer loft-B: 1 power_on; 2 UA-26-0254 clock 00:10 (unknown); 3 power_on; 4 check clock 00:00 = true 06:00:00.001; 5 UA-26-0254 clock 00:50 -> 06:50:00.001.",
+    "  seq 2 upper bound = 06:00:00.001 > release, lower = -inf < best -> blocking -> UA-26-0254 pending, excluded (otherwise 60000 / 50 = 1200.00)."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-bounds25",
+      "release_at": "2026-06-01T06:00:00.000Z",
+      "entries": [
+        {
+          "ring": "UA-26-0251",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0253",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0254",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 60000
+      }
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "race_id": "R-bounds25",
+      "ring": "UA-26-0251",
+      "clock": "2000-01-01T00:10:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 3,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 4,
+      "clock": "2000-01-01T00:00:00Z",
+      "true_time": "2026-06-01T06:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 5,
+      "race_id": "R-bounds25",
+      "ring": "UA-26-0251",
+      "clock": "2000-01-01T01:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 6,
+      "race_id": "R-bounds25",
+      "ring": "UA-26-0253",
+      "clock": "2000-01-01T01:20:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "T-X",
+      "seq": 1,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "T-X",
+      "seq": 2,
+      "clock": "2000-01-01T00:00:00Z",
+      "true_time": "2026-06-01T07:20:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "T-X",
+      "seq": 3,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-X",
+      "seq": 4,
+      "race_id": "R-bounds25",
+      "ring": "UA-26-0253",
+      "clock": "2000-01-01T00:01:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 2,
+      "race_id": "R-bounds25",
+      "ring": "UA-26-0254",
+      "clock": "2000-01-01T00:10:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-B",
+      "seq": 3,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-B",
+      "seq": 4,
+      "clock": "2000-01-01T00:00:00Z",
+      "true_time": "2026-06-01T06:00:00.001Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 5,
+      "race_id": "R-bounds25",
+      "ring": "UA-26-0254",
+      "clock": "2000-01-01T00:50:00Z"
+    }
+  ],
+  "expected": {
+    "R-bounds25": [
+      {
+        "ring": "UA-26-0251",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0253",
+        "speed_m_per_min": 750
+      }
+    ]
+  }
+}

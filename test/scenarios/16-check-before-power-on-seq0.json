@@ -1,0 +1,126 @@
+{
+  "name": "16-check-before-power-on-seq0",
+  "fact": "Events arrive in arbitrary order and retries repeat them; seq grows within a timer. After an outage the timer sends power_on, later clock_check. Here clock_check is delivered before its power_on, power_on is re-sent (equivalent timestamp spelling), a power_on has seq 0, and seqs cross digit boundaries (9, 10, 11, 100).",
+  "notes": [
+    "Release 06:00:00Z. Delivery order: clock_checks first, arrivals in reverse seq order, power_on (twice, '+00:00' spelling on the retry), race last.",
+    "Timer loft-A: seq 0 power_on (reset to 2000-01-01T00:00Z) -> everything after is segment 1; no segment 0 events.",
+    "  seq 10 clock_check clock 2000-01-01T01:00 = true 2026-06-01T07:00 -> offset = 2026-06-01T06:00 - 2000-01-01T00:00.",
+    "  seq 9 UA-26-0161 clock 00:40: no preceding check in segment 1 -> following check (seq 10) -> true 06:40. 80000 m / 40 min = 2000.00",
+    "  seq 100 UA-26-0162 clock 01:12 -> true 07:12. 80000 / 72 = 1111.111... -> 1111.11",
+    "Timer loft-B: seq 9 UA-26-0164 clock 06:50 is in segment 0 (power_on is seq 10) -> offset 0 -> 50 min. 60000 / 50 = 1200.00",
+    "  seq 10 power_on, seq 11 check clock 00:30 = true 07:30 (offset 07:00 - 00:00), seq 100 UA-26-0164 clock 00:40 -> 07:40, a repeat after the finish (ignored).",
+    "Wrong implementations: a falsy-seq bug dropping seq 0 power_on leaves loft-A raw (year 2000, before release) -> 0161/0162 missing;",
+    "  string-sorted seqs ('10' < '100' < '11' < '9') put loft-B seq 9 after the power_on -> segment-1 offset (2026-06-01T07:00 - 2000-01-01T00:00, ~26 years) lands it in 2052, so 0164 would finish at 07:40 (seq 100) -> 60000 / 100 = 600.00 instead of 1200.00."
+  ],
+  "events": [
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 10,
+      "clock": "2000-01-01T01:00:00Z",
+      "true_time": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-B",
+      "seq": 11,
+      "clock": "2000-01-01T00:30:00Z",
+      "true_time": "2026-06-01T07:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 100,
+      "race_id": "R-burst16",
+      "ring": "UA-26-0162",
+      "clock": "2000-01-01T01:12:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 100,
+      "race_id": "R-burst16",
+      "ring": "UA-26-0164",
+      "clock": "2000-01-01T00:40:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 9,
+      "race_id": "R-burst16",
+      "ring": "UA-26-0164",
+      "clock": "2026-06-01T06:50:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 9,
+      "race_id": "R-burst16",
+      "ring": "UA-26-0161",
+      "clock": "2000-01-01T00:40:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 0,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-B",
+      "seq": 10,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 0,
+      "clock": "2000-01-01T00:00:00+00:00"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-B",
+      "seq": 10,
+      "clock": "2000-01-01T00:00:00.000Z"
+    },
+    {
+      "type": "race",
+      "race_id": "R-burst16",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0161",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0162",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0164",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 80000,
+        "loft-B": 60000
+      }
+    }
+  ],
+  "expected": {
+    "R-burst16": [
+      {
+        "ring": "UA-26-0161",
+        "speed_m_per_min": 2000
+      },
+      {
+        "ring": "UA-26-0164",
+        "speed_m_per_min": 1200
+      },
+      {
+        "ring": "UA-26-0162",
+        "speed_m_per_min": 1111.11
+      }
+    ]
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "name": "23-ring-links-drive-inference",
+  "fact": "A bird may lose its ring and get a new one; the owner sends ring_replaced late. entries holds the registration ring. Until linked, the timer's reads look like non-entered birds; once linked they identify the bird AND the timer's loft (spec 6.1 + 6.2).",
+  "notes": [
+    "Release 06:00:00Z. loft-A 60000 m, loft-B 50000 m. Timers T-1, T-2 (inferred tier). Both ring_replaced events delivered last.",
+    "UA-26-0231 -> UA-26-0331 -> UA-26-0431 (two-hop chain, links delivered newest first) and UA-26-0233 -> UA-26-0333 (both loft-A birds; timers read only the newest rings).",
+    "T-1: 0 UA-26-0333 05:30 (pre-release); 1 UA-26-0234 06:35 (loft-B visitor); 2 UA-26-0431 07:00; 3 UA-26-0333 07:30.",
+    "T-2: 1 UA-26-0431 06:40 (loft-A visitor); 2 UA-26-0232 06:45; 3 UA-26-0234 06:50.",
+    "Inference with links: T-1 loft-A {bird 0231, bird 0233} = 2, loft-B {0234} = 1 -> loft-A. T-2 loft-B {0232, 0234} = 2, loft-A {0231} = 1 -> loft-B.",
+    "  (Without the links T-1 would have loft-B = 1 only and be inferred as loft-B.)",
+    "UA-26-0232: 45 min -> 50000 / 45 = 1111.111... -> 1111.11",
+    "UA-26-0231: T-2 visit ignored; T-1 07:00 -> 60000 / 60 = 1000.00 (ring-only: 06:40 -> 1500.00)",
+    "UA-26-0234: T-1 visit ignored; T-2 06:50 -> 50000 / 50 = 1000.00 (ring-only: 06:35 -> 1428.57)",
+    "UA-26-0233: T-1 07:30 -> 60000 / 90 = 666.666... -> 666.67",
+    "Ties at 1000.00: ring asc -> 0231 before 0234 (exact speeds are equal too)."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-relink23",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0231",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0232",
+          "loft_id": "loft-B"
+        },
+        {
+          "ring": "UA-26-0233",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0234",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 50000
+      }
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-1",
+      "seq": 0,
+      "race_id": "R-relink23",
+      "ring": "UA-26-0333",
+      "clock": "2026-06-01T05:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-1",
+      "seq": 1,
+      "race_id": "R-relink23",
+      "ring": "UA-26-0234",
+      "clock": "2026-06-01T06:35:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-1",
+      "seq": 2,
+      "race_id": "R-relink23",
+      "ring": "UA-26-0431",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-1",
+      "seq": 3,
+      "race_id": "R-relink23",
+      "ring": "UA-26-0333",
+      "clock": "2026-06-01T07:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-2",
+      "seq": 1,
+      "race_id": "R-relink23",
+      "ring": "UA-26-0431",
+      "clock": "2026-06-01T06:40:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-2",
+      "seq": 2,
+      "race_id": "R-relink23",
+      "ring": "UA-26-0232",
+      "clock": "2026-06-01T06:45:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-2",
+      "seq": 3,
+      "race_id": "R-relink23",
+      "ring": "UA-26-0234",
+      "clock": "2026-06-01T06:50:00Z"
+    },
+    {
+      "type": "ring_replaced",
+      "old_ring": "UA-26-0331",
+      "new_ring": "UA-26-0431"
+    },
+    {
+      "type": "ring_replaced",
+      "old_ring": "UA-26-0233",
+      "new_ring": "UA-26-0333"
+    },
+    {
+      "type": "ring_replaced",
+      "old_ring": "UA-26-0231",
+      "new_ring": "UA-26-0331"
+    }
+  ],
+  "expected": {
+    "R-relink23": [
+      {
+        "ring": "UA-26-0232",
+        "speed_m_per_min": 1111.11
+      },
+      {
+        "ring": "UA-26-0231",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0234",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0233",
+        "speed_m_per_min": 666.67
+      }
+    ]
+  }
+}

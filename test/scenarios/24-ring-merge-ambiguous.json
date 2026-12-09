@@ -1,0 +1,100 @@
+{
+  "name": "24-ring-merge-ambiguous",
+  "fact": "ring_replaced links rings of one bird. A replacement that joins two rings entered in the same race cannot be resolved (spec 6.1: ambiguous, excluded), but the same link is harmless in a race where only one of them is entered.",
+  "notes": [
+    "ring_replaced UA-26-0241 -> UA-26-0242 (delivered first). Both rings are entries of R-merge24 (loft-A) -> component has 2 entries -> both ambiguous, excluded.",
+    "R-merge24 release 2026-06-01T06:00Z: UA-26-0243 loft-B (60000 m) at 06:48 -> 48 min -> 60000 / 48 = 1250.00. Only result.",
+    "  (Ignoring ambiguity would add 0241 at 06:50 -> 1200.00 and/or 0242.)",
+    "R-merge24-b release 2026-06-08T06:00Z, entry UA-26-0241 loft-A (90000 m). Timer loft-A reads UA-26-0242 (same bird) at 2026-06-08T07:30 -> 90 min -> 90000 / 90 = 1000.00"
+  ],
+  "events": [
+    {
+      "type": "ring_replaced",
+      "old_ring": "UA-26-0241",
+      "new_ring": "UA-26-0242"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 3,
+      "race_id": "R-merge24-b",
+      "ring": "UA-26-0242",
+      "clock": "2026-06-08T07:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-merge24",
+      "ring": "UA-26-0241",
+      "clock": "2026-06-01T06:50:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "race_id": "R-merge24",
+      "ring": "UA-26-0242",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-merge24",
+      "ring": "UA-26-0243",
+      "clock": "2026-06-01T06:48:00Z"
+    },
+    {
+      "type": "race",
+      "race_id": "R-merge24-b",
+      "release_at": "2026-06-08T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0241",
+          "loft_id": "loft-A"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 90000
+      }
+    },
+    {
+      "type": "race",
+      "race_id": "R-merge24",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0241",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0242",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0243",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 60000
+      }
+    }
+  ],
+  "expected": {
+    "R-merge24": [
+      {
+        "ring": "UA-26-0243",
+        "speed_m_per_min": 1250
+      }
+    ],
+    "R-merge24-b": [
+      {
+        "ring": "UA-26-0241",
+        "speed_m_per_min": 1000
+      }
+    ]
+  }
+}

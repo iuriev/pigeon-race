@@ -1,0 +1,74 @@
+{
+  "name": "28-ids-verbatim",
+  "fact": "entries holds the ring number the bird was registered with and results return that ring; spec 5.1 keeps ids verbatim (opaque), so a ring differing by case or trailing space is a different, non-entered ring that the timer also records.",
+  "notes": [
+    "Release 06:00:00Z. Timer loft-A (60000 m): 1 'ua-26-0281' at 06:30; 2 'UA-26-0281 ' (trailing space) at 06:40; 3 'UA-26-0281' at 07:00.",
+    "  Only seq 3 is the entered ring -> 60 min -> 60000 / 60 = 1000.00 (case-folding gives 2000.00, trimming gives 1500.00).",
+    "Timer loft-B: 1 'UA-26-0282' at 06:50 -> 50 min -> 60000 / 50 = 1200.00. Results keep the entry spelling."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-verbatim28",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0281",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0282",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 60000
+      }
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-verbatim28",
+      "ring": "ua-26-0281",
+      "clock": "2026-06-01T06:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "race_id": "R-verbatim28",
+      "ring": "UA-26-0281 ",
+      "clock": "2026-06-01T06:40:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 3,
+      "race_id": "R-verbatim28",
+      "ring": "UA-26-0281",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-verbatim28",
+      "ring": "UA-26-0282",
+      "clock": "2026-06-01T06:50:00Z"
+    }
+  ],
+  "expected": {
+    "R-verbatim28": [
+      {
+        "ring": "UA-26-0282",
+        "speed_m_per_min": 1200
+      },
+      {
+        "ring": "UA-26-0281",
+        "speed_m_per_min": 1000
+      }
+    ]
+  }
+}

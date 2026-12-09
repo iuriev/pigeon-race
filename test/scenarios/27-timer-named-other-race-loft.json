@@ -1,0 +1,131 @@
+{
+  "name": "27-timer-named-other-race-loft",
+  "fact": "Flight time ends at the first entry into the bird's own loft. Timer 'loft-C' matches a loft key only of another race (R-early27); in R-main27 its loft must come from inference (spec 6.2 tier 2), so a loft-A bird's visit there does not count.",
+  "notes": [
+    "R-early27 release 2026-06-01T06:00Z: distances loft-A 40000, loft-C 30000; entries 0271 loft-A, 0273 loft-C, 0274 loft-C.",
+    "R-main27 release 2026-06-08T06:00Z: distances loft-A 60000, loft-B 50000; entries 0271 loft-A, 0272 loft-B. No loft-C key.",
+    "Timer loft-C: 1 (E) 0273 06:30; 2 (E) 0274 06:40; 3 (M) 0271 2026-06-08T06:45 (visit).",
+    "Timer loft-A: 1 (E) 0271 06:50; 2 (M) 0271 2026-06-08T07:00. Timer loft-B: 1 (M) 0272 2026-06-08T06:50.",
+    "R-main27: timer loft-C is not explicit (no loft-C key); inferred: loft-C {(E,0273),(E,0274)} = 2, loft-A {(M,0271)} = 1 -> loft-C -> visit ignored.",
+    "  0271: 07:00 -> 60000 / 60 = 1000.00 (counting the visit: 06:45 -> 1333.33); 0272: 50 min -> 50000 / 50 = 1000.00; tie -> ring asc.",
+    "R-early27 (all explicit): 0273 30 min -> 30000 / 30 = 1000.00; 0271 50 min -> 40000 / 50 = 800.00; 0274 40 min -> 30000 / 40 = 750.00"
+  ],
+  "events": [
+    {
+      "type": "arrival",
+      "timer_id": "loft-C",
+      "seq": 3,
+      "race_id": "R-main27",
+      "ring": "UA-26-0271",
+      "clock": "2026-06-08T06:45:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "race_id": "R-main27",
+      "ring": "UA-26-0271",
+      "clock": "2026-06-08T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-main27",
+      "ring": "UA-26-0272",
+      "clock": "2026-06-08T06:50:00Z"
+    },
+    {
+      "type": "race",
+      "race_id": "R-main27",
+      "release_at": "2026-06-08T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0271",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0272",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 50000
+      }
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-C",
+      "seq": 1,
+      "race_id": "R-early27",
+      "ring": "UA-26-0273",
+      "clock": "2026-06-01T06:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-C",
+      "seq": 2,
+      "race_id": "R-early27",
+      "ring": "UA-26-0274",
+      "clock": "2026-06-01T06:40:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-early27",
+      "ring": "UA-26-0271",
+      "clock": "2026-06-01T06:50:00Z"
+    },
+    {
+      "type": "race",
+      "race_id": "R-early27",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0271",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0273",
+          "loft_id": "loft-C"
+        },
+        {
+          "ring": "UA-26-0274",
+          "loft_id": "loft-C"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 40000,
+        "loft-C": 30000
+      }
+    }
+  ],
+  "expected": {
+    "R-main27": [
+      {
+        "ring": "UA-26-0271",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0272",
+        "speed_m_per_min": 1000
+      }
+    ],
+    "R-early27": [
+      {
+        "ring": "UA-26-0273",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0271",
+        "speed_m_per_min": 800
+      },
+      {
+        "ring": "UA-26-0274",
+        "speed_m_per_min": 750
+      }
+    ]
+  }
+}

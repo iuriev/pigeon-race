@@ -56,6 +56,19 @@ describe('scenario fixtures', () => {
       '13-bad-distance',
       '14-timestamp-formats',
       '15-two-races-same-birds',
+      '16-check-before-power-on-seq0',
+      '17-two-outages-reverse-checks',
+      '18-release-boundary-ms',
+      '19-rounding-half-up',
+      '20-rounded-tie-order',
+      '21-segment0-deviating-check',
+      '22-silent-timer-burst-inferred',
+      '23-ring-links-drive-inference',
+      '24-ring-merge-ambiguous',
+      '25-unknown-bound-boundaries',
+      '26-simultaneous-races-per-race-loft',
+      '27-timer-named-other-race-loft',
+      '28-ids-verbatim',
     ]);
   });
 

@@ -1,0 +1,78 @@
+{
+  "name": "20-rounded-tie-order",
+  "fact": "Results list birds from the fastest ('від найшвидшого'); the winner is the bird with the greatest speed. Speeds that differ but round to the same 2-decimal value must still be ordered by the true speed.",
+  "notes": [
+    "Release 06:00:00Z; all birds enter their own loft at 07:00:00Z -> 60 min.",
+    "UA-26-0202 loft-B 72000.24 m -> 1200.004 -> shown 1200.00 (fastest)",
+    "UA-26-0201 loft-A 72000.12 m -> 1200.002 -> shown 1200.00",
+    "UA-26-0203 loft-C 72000 m -> 1200.000 -> shown 1200.00",
+    "Brief order by true speed: 0202, 0201, 0203. Sorting by the ROUNDED speed then ring asc would give 0201, 0202, 0203.",
+    "Spec 5.2 says 'sorted by speed desc, ties by ring asc' without saying whether the sort key is the exact or the rounded speed; the brief's 'from the fastest' decides."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-tie20",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0201",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0202",
+          "loft_id": "loft-B"
+        },
+        {
+          "ring": "UA-26-0203",
+          "loft_id": "loft-C"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 72000.12,
+        "loft-B": 72000.24,
+        "loft-C": 72000
+      }
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-tie20",
+      "ring": "UA-26-0201",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-tie20",
+      "ring": "UA-26-0202",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-C",
+      "seq": 1,
+      "race_id": "R-tie20",
+      "ring": "UA-26-0203",
+      "clock": "2026-06-01T07:00:00Z"
+    }
+  ],
+  "expected": {
+    "R-tie20": [
+      {
+        "ring": "UA-26-0202",
+        "speed_m_per_min": 1200
+      },
+      {
+        "ring": "UA-26-0201",
+        "speed_m_per_min": 1200
+      },
+      {
+        "ring": "UA-26-0203",
+        "speed_m_per_min": 1200
+      }
+    ]
+  }
+}

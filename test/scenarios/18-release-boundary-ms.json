@@ -1,0 +1,154 @@
+{
+  "name": "18-release-boundary-ms",
+  "fact": "Flight time runs from release to the first entry AFTER release; the timer also records entries at/before release. Times are ISO 8601 UTC; spec 5.1 keeps millisecond precision and truncates sub-ms digits.",
+  "notes": [
+    "Release 2026-06-01T06:00:00.000Z.",
+    "UA-26-0181 loft-A (1000 m), timer loft-A, no outage:",
+    "  seq 1 at 06:00:00Z exactly = release -> not after release, ignored.",
+    "  seq 2 at 06:00:00.0009996Z -> sub-ms truncated -> 06:00:00.000 = release -> ignored (rounding would make it +1 ms).",
+    "  seq 3 at 06:00:00.002Z -> 2 ms -> 1000 * 60000 / 2 = 30000000.00",
+    "UA-26-0182 loft-B (1 m), after an outage: power_on seq 1; check seq 2 clock 2000-01-01T00:10 = true 05:10 -> offset 05:00 - 00:00.",
+    "  seq 3 clock 2000-01-01T01:00:00Z -> true 06:00:00.000 = release -> ignored; seq 4 clock 01:00:00.001 -> 06:00:00.001 -> 1 ms -> 1 * 60000 / 1 = 60000.00",
+    "UA-26-0184 loft-D (60000 m) at 07:00:00.999Z -> 3600999 ms -> 3.6e9 / 3600999 = 999.7225... -> 999.72",
+    "UA-26-0183 loft-C (21.6 m) at 2026-06-04T06:00:00Z -> 3 days = 259200000 ms -> 21.6 * 60000 / 259200000 = 0.005 exactly -> half-up 0.01",
+    "UA-26-0185 loft-E (1 m) same instant -> 60000 / 259200000 = 0.000231... -> 0.00 (arrived, so listed with speed 0)",
+    "Wrong implementations: '>=' release makes seq 1 a 0 ms finish (infinite speed); rounding sub-ms makes 0181 = 60000000; dropping ms makes 0182's seq 4 equal to release -> 0182 missing."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-boundary18",
+      "release_at": "2026-06-01T06:00:00.000Z",
+      "entries": [
+        {
+          "ring": "UA-26-0181",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0182",
+          "loft_id": "loft-B"
+        },
+        {
+          "ring": "UA-26-0183",
+          "loft_id": "loft-C"
+        },
+        {
+          "ring": "UA-26-0184",
+          "loft_id": "loft-D"
+        },
+        {
+          "ring": "UA-26-0185",
+          "loft_id": "loft-E"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 1000,
+        "loft-B": 1,
+        "loft-C": 21.6,
+        "loft-D": 60000,
+        "loft-E": 1
+      }
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "race_id": "R-boundary18",
+      "ring": "UA-26-0181",
+      "clock": "2026-06-01T06:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "race_id": "R-boundary18",
+      "ring": "UA-26-0181",
+      "clock": "2026-06-01T06:00:00.0009996Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 3,
+      "race_id": "R-boundary18",
+      "ring": "UA-26-0181",
+      "clock": "2026-06-01T06:00:00.002Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-B",
+      "seq": 2,
+      "clock": "2000-01-01T00:10:00Z",
+      "true_time": "2026-06-01T05:10:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 3,
+      "race_id": "R-boundary18",
+      "ring": "UA-26-0182",
+      "clock": "2000-01-01T01:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 4,
+      "race_id": "R-boundary18",
+      "ring": "UA-26-0182",
+      "clock": "2000-01-01T01:00:00.001Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-C",
+      "seq": 1,
+      "race_id": "R-boundary18",
+      "ring": "UA-26-0183",
+      "clock": "2026-06-04T06:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-D",
+      "seq": 1,
+      "race_id": "R-boundary18",
+      "ring": "UA-26-0184",
+      "clock": "2026-06-01T07:00:00.999Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-E",
+      "seq": 1,
+      "race_id": "R-boundary18",
+      "ring": "UA-26-0185",
+      "clock": "2026-06-04T06:00:00Z"
+    }
+  ],
+  "expected": {
+    "R-boundary18": [
+      {
+        "ring": "UA-26-0181",
+        "speed_m_per_min": 30000000
+      },
+      {
+        "ring": "UA-26-0182",
+        "speed_m_per_min": 60000
+      },
+      {
+        "ring": "UA-26-0184",
+        "speed_m_per_min": 999.72
+      },
+      {
+        "ring": "UA-26-0183",
+        "speed_m_per_min": 0.01
+      },
+      {
+        "ring": "UA-26-0185",
+        "speed_m_per_min": 0
+      }
+    ]
+  }
+}

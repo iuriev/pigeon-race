@@ -1,0 +1,104 @@
+{
+  "name": "21-segment0-deviating-check",
+  "fact": "The timer clock runs at the correct rate and shows the correct time until the first power outage. A clock_check before any power_on that shows a deviation must not change results (spec 7: integrity finding only).",
+  "notes": [
+    "Release 06:00:00Z.",
+    "Timer loft-A (55000 m): seq 1 check clock 05:00 = true 05:10 (clock 10 min behind; segment 0 -> not applied).",
+    "  seq 2 UA-26-0211 clock 06:55 -> offset 0 -> 55 min -> 55000 / 55 = 1000.00 (applying the check: 07:05 -> 846.15)",
+    "  seq 3 power_on (reset 2000-01-01T00:00); seq 4 UA-26-0212 clock 00:20; seq 5 check clock 00:30 = true 07:30 -> seg 1 offset +07:00 -> 07:20 -> 80 min -> 55000 / 80 = 687.50",
+    "  (a segment-blind 'preceding check' for seq 4 would use seq 1 and give a year-2000 time -> 0212 missing)",
+    "Timer loft-B (48000 m): seq 1 UA-26-0213 clock 06:40 -> 40 min -> 48000 / 40 = 1200.00; seq 2 check clock 07:00 = true 06:50 (clock 10 min ahead; segment 0 -> not applied; applying it: 06:30 -> 1600.00)."
+  ],
+  "events": [
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "R-seg0chk21",
+      "ring": "UA-26-0213",
+      "clock": "2026-06-01T06:40:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-B",
+      "seq": 2,
+      "clock": "2026-06-01T07:00:00Z",
+      "true_time": "2026-06-01T06:50:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 5,
+      "clock": "2000-01-01T00:30:00Z",
+      "true_time": "2026-06-01T07:30:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "clock": "2026-06-01T05:00:00Z",
+      "true_time": "2026-06-01T05:10:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "race_id": "R-seg0chk21",
+      "ring": "UA-26-0211",
+      "clock": "2026-06-01T06:55:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 3,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 4,
+      "race_id": "R-seg0chk21",
+      "ring": "UA-26-0212",
+      "clock": "2000-01-01T00:20:00Z"
+    },
+    {
+      "type": "race",
+      "race_id": "R-seg0chk21",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0211",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0212",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0213",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 55000,
+        "loft-B": 48000
+      }
+    }
+  ],
+  "expected": {
+    "R-seg0chk21": [
+      {
+        "ring": "UA-26-0213",
+        "speed_m_per_min": 1200
+      },
+      {
+        "ring": "UA-26-0211",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0212",
+        "speed_m_per_min": 687.5
+      }
+    ]
+  }
+}

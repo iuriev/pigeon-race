@@ -1,0 +1,156 @@
+{
+  "name": "26-simultaneous-races-per-race-loft",
+  "fact": "Two races released at the same moment; each arrival belongs to the race in its race_id, and the bird's loft comes from that race's entries. A bird entered in both races under different lofts must be judged against each race's own loft.",
+  "notes": [
+    "Both releases 2026-06-01T06:00Z. R-north26 distances loft-A 60000, loft-B 66000; R-south26 loft-A 50000, loft-B 45000.",
+    "UA-26-0261 is entered in R-north26 at loft-A and in R-south26 at loft-B.",
+    "T-A: 1 (S) 0265 06:40; 2 (N) 0261 06:50; 3 (S) 0261 06:55; 4 (N) 0262 07:00.",
+    "T-B: 1 (S) 0264 06:45; 2 (N) 0261 06:58; 3 (S) 0261 07:00; 4 (N) 0263 07:06.",
+    "Inference: T-A loft-A {(N,0261),(S,0265),(N,0262)} = 3, loft-B {(S,0261)} = 1 -> loft-A. T-B loft-B {(S,0264),(S,0261),(N,0263)} = 3, loft-A {(N,0261)} = 1 -> loft-B.",
+    "R-north26: 0261 (loft-A) T-A 06:50 -> 60000 / 50 = 1200.00 (T-B visit ignored); 0262 T-A 07:00 -> 1000.00; 0263 T-B 07:06 -> 66000 / 66 = 1000.00; tie -> ring asc.",
+    "R-south26: 0265 (loft-A) T-A 06:40 -> 50000 / 40 = 1250.00; 0264 T-B 06:45 -> 45000 / 45 = 1000.00; 0261 (loft-B) T-B 07:00 -> 45000 / 60 = 750.00 (T-A at 06:55 ignored; would give 818.18).",
+    "Wrong implementation using one loft per bird across races, or ignoring race_id tags, changes 0261 in one of the races."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-north26",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0261",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0262",
+          "loft_id": "loft-A"
+        },
+        {
+          "ring": "UA-26-0263",
+          "loft_id": "loft-B"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 60000,
+        "loft-B": 66000
+      }
+    },
+    {
+      "type": "race",
+      "race_id": "R-south26",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        {
+          "ring": "UA-26-0261",
+          "loft_id": "loft-B"
+        },
+        {
+          "ring": "UA-26-0264",
+          "loft_id": "loft-B"
+        },
+        {
+          "ring": "UA-26-0265",
+          "loft_id": "loft-A"
+        }
+      ],
+      "distances_m": {
+        "loft-A": 50000,
+        "loft-B": 45000
+      }
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-A",
+      "seq": 1,
+      "race_id": "R-south26",
+      "ring": "UA-26-0265",
+      "clock": "2026-06-01T06:40:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-A",
+      "seq": 2,
+      "race_id": "R-north26",
+      "ring": "UA-26-0261",
+      "clock": "2026-06-01T06:50:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-A",
+      "seq": 3,
+      "race_id": "R-south26",
+      "ring": "UA-26-0261",
+      "clock": "2026-06-01T06:55:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-A",
+      "seq": 4,
+      "race_id": "R-north26",
+      "ring": "UA-26-0262",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-B",
+      "seq": 1,
+      "race_id": "R-south26",
+      "ring": "UA-26-0264",
+      "clock": "2026-06-01T06:45:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-B",
+      "seq": 2,
+      "race_id": "R-north26",
+      "ring": "UA-26-0261",
+      "clock": "2026-06-01T06:58:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-B",
+      "seq": 3,
+      "race_id": "R-south26",
+      "ring": "UA-26-0261",
+      "clock": "2026-06-01T07:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "T-B",
+      "seq": 4,
+      "race_id": "R-north26",
+      "ring": "UA-26-0263",
+      "clock": "2026-06-01T07:06:00Z"
+    }
+  ],
+  "expected": {
+    "R-north26": [
+      {
+        "ring": "UA-26-0261",
+        "speed_m_per_min": 1200
+      },
+      {
+        "ring": "UA-26-0262",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0263",
+        "speed_m_per_min": 1000
+      }
+    ],
+    "R-south26": [
+      {
+        "ring": "UA-26-0265",
+        "speed_m_per_min": 1250
+      },
+      {
+        "ring": "UA-26-0264",
+        "speed_m_per_min": 1000
+      },
+      {
+        "ring": "UA-26-0261",
+        "speed_m_per_min": 750
+      }
+    ]
+  }
+}
