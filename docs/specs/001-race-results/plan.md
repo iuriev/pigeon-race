@@ -10,6 +10,8 @@
 
 **Spec:** `docs/specs/001-race-results/spec.md` and ADRs in `docs/adr/`. Read both before any task.
 
+> **Note (historical plan):** this plan predates the `--build` rule. Wherever it says `docker compose run --rm test`, run `docker compose run --rm --build test` instead; without `--build` Compose reuses a stale test image. The current commands are in [`CLAUDE.md`](../../../CLAUDE.md). Ids such as `loft-01..06` for the simulator are also historical: the simulator now uses `sim-loft-01..06` (spec §8).
+
 ## Global Constraints
 
 - Everything runs with Docker only: `docker compose up` (app + db + simulator); tests via `docker compose run --rm test`. No local Node required for the reviewer.

@@ -67,7 +67,7 @@ the 12 plan tasks:
    was done when both approved and the tests were green in Docker.
 
 Two tasks were added during execution. **7b** made the protocol leniency changes found by the conformance
-run. **10b** made verification need only Docker on the host. 7b went through the full loop. The 10b review was still open when this document was written.
+run. **10b** made verification need only Docker on the host. Both went through the full loop; the 10b review came back clean.
 
 #### Extra agents
 
@@ -154,9 +154,32 @@ The model in each agent's frontmatter is the default. The orchestrator overrode 
 - **Docker contention:** Docker-heavy agents (conformance, tests) could not run in parallel with other
   Docker work, so some steps were serialized.
 
-### 6. Release
+### 6. Final whole-branch review
 
-- `scripts/clean-clone-check.sh` passes on the documentation commit: a fresh clone runs `verify.sh` (28/28 fixtures,
+After the last task, one reviewer read the whole branch (code, tests, scripts and docs) against the brief,
+not just a task diff. It returned **FIX FIRST**, and every item was fixed in one final wave. The items:
+
+- **Simulator ids could collide with a grader's ids.** This is the clearest example of why a whole-branch
+  review matters. The simulator used timers and lofts `loft-01..06`. Loft inference (ADR-0003) counts a
+  timer's arrivals across *all* stored races. A grader timer named `loft-01` (a likely name) would therefore
+  be outvoted by the simulator's `loft-01` arrivals, and its inferred loft would flip. The grader's birds would
+  then match no timer, and their results would be zero. Every per-task review had passed: the simulator,
+  inference and grading were each correct on their own, and the risk only shows when they are read together.
+  The reviewer reproduced it. Fix: simulator ids are now `sim-loft-01..06`. An integration test pins both
+  sides: namespaced ids keep the grader race intact, and the same data with shared ids zeroes it.
+- An `arrival` with `race_id` null, `""` or missing got `400`. The brief says timers record birds that were not
+  entered in any race, and ADR-0006 reserves 4xx for "can never become valid". Such arrivals are now accepted
+  as race-less: they are never a finish, but they are still a known-time point on their timer
+  (fixture 29).
+- `CLOCK_TOLERANCE_MS` is validated at startup. Timestamps also accept a space instead of `T` (RFC 3339).
+  `src` and `test` were formatted with prettier in a separate commit.
+- Smaller items: spec drift (status, non-goals, module names, `invalid_entry`, the `idem_key` column);
+  conflicts are now described as an audit trail (not readable from `/report`); stale README claims;
+  `--build` in the agent definitions; two small hardening fixes in the verification tools.
+
+### 7. Release
+
+- `scripts/clean-clone-check.sh` passes at the final commit: a fresh clone runs `verify.sh` (29/29 fixtures,
   every complete simulated race equal to the oracle, integrity checks), then `down`/`up` persistence.
 - The `release-verifier` agent (a fresh walkthrough following only the README) was not run; see README "What
   is missing".

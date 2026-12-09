@@ -19,7 +19,7 @@ Focus, in priority order:
 4. Simplicity: dead code, needless abstraction, duplication. Small focused files.
 5. Operational: Docker/compose correctness, multi-arch safety, no secrets, logs useful.
 
-Run `npm run lint && npm run typecheck && npm test` (or `docker compose run --rm test`) to back claims.
+Run `npm run lint && npm run typecheck && npm test` (or `docker compose run --rm --build test`) to back claims.
 Do not edit files.
 
 Report: `APPROVED` or `CHANGES REQUIRED`, then findings ranked by severity (critical / important / minor),

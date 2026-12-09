@@ -21,7 +21,7 @@ Check:
    (domain purity, simulator independence).
 5. Any behaviour the spec does not define is flagged — the implementer must not invent rules.
 
-You may run `npm test` / `docker compose run --rm test` to confirm claims. Do not edit files.
+You may run `npm test` / `docker compose run --rm --build test` to confirm claims. Do not edit files.
 
 Report: `APPROVED` or `CHANGES REQUIRED`, then a numbered list of findings, each with file:line, the spec/ADR
 reference it violates, and the concrete fix. No praise, no summary of what is fine.

@@ -24,7 +24,6 @@ Notes:
 - `APP_PORT` changes the host port, for example `APP_PORT=9090 docker compose up --build`.
 - The simulator starts on its own and fills the store with races. It delivers one race about every 60 s, with duplicates, shuffling, outages, a silent timer, late and missing ring replacements and one tampered clock. The first complete race appears about a minute after start.
 - Data lives in the `pgdata` volume and survives `docker compose down` / `up`. `docker compose down -v` wipes it.
-- If your `simout` / `pgdata` volumes come from a build before the simulator outbox (commit `c3ff3f2`), run `docker compose down -v` once.
 
 ## Tests and verification
 
@@ -32,15 +31,15 @@ The host needs only Docker. All tooling runs in containers.
 
 | Command | What it runs | Time (measured on an Apple Silicon laptop, warm Docker cache) |
 |---|---|---|
-| `docker compose run --rm --build test` (`make test`) | ESLint, `tsc --noEmit`, 347 unit tests (Vitest, incl. 28 scenario fixtures under permutation + duplication), 86 integration tests against real Postgres | ~12 s, plus a few minutes for the first image build |
-| `scripts/verify.sh` (`make verify`) | End to end against the running stack: all 28 scenario fixtures over HTTP (shuffled, re-sent, prefixed ids), the simulator oracle (every complete simulated race must equal the simulator's own expected results) and the clock-integrity checks (the tampered timer is `suspicious`, the honest outage timers are not) | ~1–2 min, mostly waiting for the first simulated race |
+| `docker compose run --rm --build test` (`make test`) | ESLint, `tsc --noEmit`, 385 unit tests (Vitest, incl. 29 scenario fixtures under permutation + duplication), 92 integration tests against real Postgres | ~12 s, plus a few minutes for the first image build |
+| `scripts/verify.sh` (`make verify`) | End to end against the running stack: all 29 scenario fixtures over HTTP (shuffled, re-sent, prefixed ids), the simulator oracle (every complete simulated race must equal the simulator's own expected results) and the clock-integrity checks (the tampered timer is `suspicious`, the honest outage timers are not) | ~1–2 min, mostly waiting for the first simulated race |
 | `scripts/clean-clone-check.sh` (`make clean-check`) | Clones `HEAD` into a temp dir under its own compose project on a free port, runs `verify.sh` there, then `down` / `up` and checks that a race's results survived. Also needs `git`. | ~1.5–2 min (95 s in the last run) |
 
 Always pass `--build` to `docker compose run … test`. Without it Compose reuses a stale test image and runs old code.
 
 ## API
 
-Ids in the examples are `demo-…`, so they do not mix with the simulator's `sim-loft-01..06`. Paste the command blocks in order; each is followed by the output it printed on a fresh database. The blocks work in bash and zsh.
+The examples use `curl`, so they need curl on the host. Without curl, open `http://localhost:8080/docs` and use Swagger's "Try it out" on the same endpoints and example bodies. Ids in the examples are `demo-…`, so they do not mix with the simulator's `sim-…` ids. Paste the command blocks in order; each is followed by the output it printed on a fresh database. The blocks work in bash and zsh.
 
 ### `POST /events`
 
@@ -53,7 +52,7 @@ One JSON event per request. Status codes ([ADR-0006](docs/adr/0006-idempotency-a
 | `200 {"status":"conflict_ignored"}` | same key, different payload: the first version is kept, the conflict is recorded |
 | `400 {"message":"invalid event","errors":[…]}` | can never become valid: unknown `type`, required field missing or of the wrong type, unparseable timestamp. A body that is not JSON also gets `400`, with the framework's parse error as the message |
 
-Idempotency keys: `race` → `race_id`; `arrival` / `power_on` / `clock_check` → (`timer_id`, `seq`); `ring_replaced` → (`old_ring`, `new_ring`). Events that refer to an unknown race, ring or timer are accepted (`2xx`); later events can make them meaningful.
+Idempotency keys: `race` → `race_id`; `arrival` / `power_on` / `clock_check` → (`timer_id`, `seq`); `ring_replaced` → (`old_ring`, `new_ring`). Events that refer to an unknown race, ring or timer are accepted (`2xx`); later events can make them meaningful. An `arrival` whose `race_id` is null, `""` or missing (a bird not entered in any race) is accepted too; it is never a finish. Timestamps may use a space instead of `T`.
 
 A helper that prints the body and the status code:
 
@@ -100,7 +99,7 @@ post '{"type":"arrival","timer_id":"demo-loft-a","seq":2}'
 ```text
 {"status":"duplicate"} [200]
 {"status":"conflict_ignored"} [200]
-{"message":"invalid event","errors":["race_id must be a string", …,"clock must be a real calendar date"]} [400]
+{"message":"invalid event","errors":["ring must be a string", …,"clock must be a real calendar date"]} [400]
 ```
 
 ### Results, report, timers
@@ -162,7 +161,7 @@ Results do not change because of the tamper finding. The brief says the clock is
 | `src/simulator/` | Timer simulator and ground-truth oracle. Must not import `src/domain` ([ADR-0008](docs/adr/0008-simulator-as-oracle.md)) |
 | `src/tools/` | Black-box checks run by `scripts/verify.sh` in the `verify` container (conformance, oracle, integrity, persistence) |
 | `src/ui/` | The read-only page |
-| `test/scenarios/` | 28 JSON scenario fixtures with hand-computed expected results (15 written from the spec, 13 adversarial) |
+| `test/scenarios/` | 29 JSON scenario fixtures with hand-computed expected results (15 written from the spec, 13 adversarial, 1 from the final review) |
 | `test/integration/` | HTTP + Postgres integration tests |
 
 ## Key decisions
@@ -195,11 +194,10 @@ Results do not change because of the tamper finding. The brief says the clock is
 - **Race ids `.` and `..` cannot be queried over HTTP**: clients normalize them out of the URL. Such races are stored, but their results are unreachable.
 - **Grader identifiers may defeat loft inference.** If a timer recorded only foreign birds, its loft is inferred wrongly (accepted risk, visible in `/report`). If a `ring_replaced` never arrives, that bird is absent from results; nothing can link it.
 - **Before a late `power_on` is delivered**, the later arrivals of that timer are read with offset 0. Results self-correct when it arrives. Missing events are not inferred from `seq` gaps.
-- **Config is not validated at startup.** An invalid `CLOCK_TOLERANCE_MS` becomes `NaN` silently.
 - **Small test gaps that were parked:** no integration test for an oversized body (the limit is 10 MB); no sender-timeout test and no single-seed chaos test in the simulator; the stored-event mapper (`src/races/event-mapper.ts`) duplicates the fixture loader's mapping, and only the HTTP-vs-expected integration test guards it.
-- **Cleanup not done:** `prettier --check` flags formatting in some `src/domain` files (ESLint passes). The page keeps showing the old tables when switching to a race fails.
+- **Cleanup not done:** the page keeps showing the old tables when switching to a race fails.
 - **Not done at all:** authentication, multi-club tenancy, the other disputes (bird reliability, lost birds, weather), real-time push. The UI is a minimal read-only page.
-- **Final review wave not done:** the review of Task 10b (Docker-only verification) was still open when these docs were written, and the planned final fix wave (prettier, config validation, the minors above) did not run.
+- **Reviews:** the Task 10b review (Docker-only verification) came back clean. The final whole-branch review found a simulator/grader id collision, a `400` for arrivals without a race, missing config validation, spec drift and formatting; all of it was fixed in the final wave (see [`docs/ai-workflow.md`](docs/ai-workflow.md#6-final-whole-branch-review)).
 - **Release checks not run:** the `release-verifier` agent (a fresh 30-minute walkthrough that follows only this README) was not run. The multi-arch claim rests on official multi-arch base images and no native addons; it was built and run only on Apple Silicon (arm64), not on amd64.
 
 Time spent: TBD

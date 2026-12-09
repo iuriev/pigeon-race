@@ -1,6 +1,6 @@
 # Spec 001 — Race results service
 
-Status: **Draft — awaiting approval** (revised after builder check)
+Status: **Approved and implemented** (revised after builder check; amended during implementation and the final review wave)
 Brief: https://tl-brief-a01fqoiw2rhoy8.pages.dev/
 
 ## 1. Intent
@@ -33,7 +33,7 @@ Goals
 - G5. Clock-integrity report per timer (the chosen dispute).
 
 Non-goals
-- UI. Authentication. Multi-club tenancy. Weather. Bird reliability statistics.
+- UI design (a minimal read-only page and Swagger UI ship, nothing more). Authentication. Multi-club tenancy. Weather. Bird reliability statistics.
 - Real-time push of results. Horizontal scaling.
 
 Anti-goals (would be a failure even if it "works")
@@ -66,15 +66,17 @@ timers/simulator ──POST /events──► EventsController ─► EventValida
                                         ▼
                                  EventStore (Postgres, idempotent insert)
                                         │
-GET /races/:id/results ─► ResultsService: load race + relevant events
+GET /races/:id/results ─► RacesController ─► RaceContextRepository: snapshot load of
+                         the race + all timer events + ring replacements
                                         │
                                         ▼
-                         domain/computeResults(race, events)  ← pure, no I/O
+                 domain/computeRaceReport(input) → toResults(report)  ← pure, no I/O
 ```
 
 - `src/domain/` — pure functions, no Nest, no DB. All tricky logic lives here and is
   unit-tested with table-driven scenarios.
-- `src/api/` — Nest modules: events (ingest), races (results), timers (integrity).
+- `src/events/`, `src/races/`, `src/timers/` — Nest modules: events (ingest), races (results,
+  report), timers (integrity).
 - `src/db/` — TypeORM entities, data source, migrations (run automatically on app start).
 - `src/simulator/` — separate entrypoint, same image, own compose service.
 - `src/protocol/` — event DTO classes (class-validator) + normalization, shared by API and simulator.
@@ -94,12 +96,12 @@ One JSON event per request. Types: `race`, `arrival`, `power_on`, `clock_check`,
 |---|---|
 | New valid event | `201 {"status":"accepted"}` |
 | Exact duplicate (same idempotency key, same normalized payload) | `200 {"status":"duplicate"}` |
-| Same idempotency key, different payload | `200 {"status":"conflict_ignored"}` — first version is kept, conflict logged and stored for the report |
+| Same idempotency key, different payload | `200 {"status":"conflict_ignored"}` — first version is kept; the conflict is logged and kept in `event_conflicts` as an audit trail (not exposed via the API) |
 | Syntactically unusable: malformed JSON, unknown `type`, required field missing or wrong type, unparseable timestamp | `400` with validation error details |
 
 **Principle (ADR-0006):** senders retry on any non-2xx, possibly forever, so a 4xx is
 reserved for payloads that can *never* become valid. Anything we can store, we store
-with 2xx; semantic problems are handled at compute time and surfaced in the report.
+with 2xx; semantic problems are handled at compute time and surfaced in the report (entry statuses).
 
 Idempotency keys (ADR-0006):
 - `race` → `race_id`
@@ -166,7 +168,7 @@ Semantic issues (→ still `2xx`, handled at compute time):
 ### 5.3 Diagnostics — `GET /races/{race_id}/report` (should-have)
 
 Explains the result for humans and reviewers: per entry — status (`finished`,
-`pending_clock_check`, `not_arrived`, `ambiguous`), raw and corrected arrival time,
+`pending_clock_check`, `not_arrived`, `ambiguous`, `invalid_entry`), raw and corrected arrival time,
 timer used, ring actually read, applied clock offset. Not part of the protocol.
 
 ## 6. Domain rules (the core)
@@ -298,7 +300,7 @@ tampered timer.
   over `SIM_RACE_INTERVAL_S` (default 60 s); loops races while running.
 - Interrupted races are re-delivered: before a race is sent, its full event list is written to a
   durable per-race outbox (`SIM_OUT_DIR/.outbox-<race_id>.json`); on restart every race that has an
-  outbox and whose result file is not `complete: true` is re-sent in full (repeats are idempotent duplicates), then
+  outbox whose result file is not complete (`complete: true`) is re-sent in full (repeats are idempotent duplicates), then
   marked complete, like a real timer that retries until every event is acknowledged.
 - Restart-safe: data persists across `down`/`up`, so every run uses a fresh run id in
   `race_id`s and continues timer `seq` from a monotonic base (e.g. derived from run start
@@ -321,14 +323,15 @@ tampered timer.
 - App runs migrations at start, waits for DB healthcheck; simulator waits for app health
   (`GET /health`).
 - App port **8080** on the host.
-- Tables: `events` (raw jsonb + normalized columns + unique keys per type). Indexes for
-  loading by `race_id`, `timer_id`, ring.
+- Tables: `events` (raw jsonb + normalized jsonb payload + normalized columns + a single unique
+  `idem_key` column holding the per-type idempotency key), `event_conflicts` (audit trail of
+  conflicting resends). Indexes for loading by `type`, `race_id`, `timer_id`.
 
 ## 10. Testing & verification
 
 | Layer | What | How it runs |
 |---|---|---|
-| Unit | domain: segments, offsets, ring components, arrival selection, rounding, integrity | `docker compose run --rm test` (Vitest) |
+| Unit | domain: segments, offsets, ring components, arrival selection, rounding, integrity | `docker compose run --rm --build test` (Vitest) |
 | Integration | ingest idempotency/conflict codes, persistence, results end-to-end through Nest + real Postgres | same, against compose `db` |
 | Protocol conformance | black-box HTTP scenarios replaying each brief "fact" in hostile order | `scripts/verify.sh` against running stack |
 | Oracle | simulator ground truth vs `GET /results` | `scripts/verify.sh` |
