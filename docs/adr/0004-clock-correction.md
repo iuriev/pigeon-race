@@ -17,6 +17,10 @@ a timer may be silent for hours.
   candidate has unknown time, the true finish might be that one → the bird is
   `pending_clock_check` and excluded from results until the check arrives.
   Later-seq unknown candidates do not block an already known finish.
+  Unknown times are bounded by neighbouring known times on the same timer (known arrivals and
+  every `clock_check`'s `true_time`): an unknown candidate that provably happened before release, or
+  after the best known finish, never blocks — so a bird cannot stay pending forever when its answer
+  is already determined.
 
 ## What we know about this case and why we chose this
 - After reset the clock value is arbitrary (we don't know what it resets to), so

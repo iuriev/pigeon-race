@@ -204,21 +204,28 @@ the timer's history into segments:
 For each entry (ring R, loft L):
 1. Candidates: `arrival` events with `race_id` = this race, ring in component(R), from
    timers whose resolved loft is L or unknown (§6.2).
-2. Per timer, walk candidates in `seq` order (seq order = real-time order within a
-   timer). The first candidate whose time is known and `> release_at` is that timer's
-   finish — **unless** an earlier-seq candidate has unknown time, in which case the
-   true first entry might be that one → that timer's answer is `pending_clock_check`.
-3. Across eligible timers take the earliest known finish; if any eligible timer is pending,
-   the bird is `pending_clock_check` (conservative: we do not bound unknown times; it only
-   delays a result until the judge's check arrives).
+2. **Bounding unknown times.** Within a timer, seq order is real-time order, and some events
+   have a known true time: arrivals with a known offset and every `clock_check` (its
+   `true_time`). For a candidate with unknown time at seq s: *upper bound* = smallest known
+   true time among the timer's events with seq > s; *lower bound* = largest known true time
+   among events with seq < s. Such a candidate is **irrelevant** if its upper bound
+   `<= release_at` (it happened before release) or if its lower bound `>=` the bird's best
+   known finish (it happened later). Otherwise it is **blocking**.
+3. Per timer, walk candidates in `seq` order: skip known times `<= release_at` and irrelevant
+   unknowns; the first known time `> release_at` is that timer's finish, unless a blocking
+   unknown candidate precedes it → that timer is `pending_clock_check`.
+   Across eligible timers: take the earliest known finish; the bird is
+   `pending_clock_check` if any eligible timer still has a blocking unknown candidate
+   (re-evaluated against the best known finish across timers).
 4. Pending birds are excluded from results until the missing `clock_check` arrives.
 5. Arrivals at or before `release_at`, repeated entries, and rings not in `entries`
    are ignored.
 
 ### 6.5 Speed
 
-`speed_m_per_min = distances_m[L] / ((finish − release_at) in minutes)`, rounded to
-2 decimals half-up. Timestamps at ms precision.
+`speed_m_per_min = distances_m[L] * 60000 / (finish − release_at in ms)`, rounded to
+2 decimals half-up. Timestamps at ms precision. A non-finite speed (absurd distance) makes the
+entry `invalid_entry` instead of failing the race.
 
 ### 6.6 Known limitation: events not yet delivered
 
