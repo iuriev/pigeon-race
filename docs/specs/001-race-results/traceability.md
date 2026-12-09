@@ -24,25 +24,25 @@ before a task is accepted.
 | P4 | `power_on {timer_id, seq, clock}` | §5.1 | 2 | `normalize.spec.ts` |
 | P5 | `clock_check {timer_id, seq, clock, true_time}` | §5.1 | 2 | `normalize.spec.ts` |
 | P6 | `ring_replaced {old_ring, new_ring}` | §5.1 | 2 | `normalize.spec.ts` |
-| P7 | `GET /races/{race_id}/results` → birds from `entries` that finished, fastest first, `[{"ring","speed_m_per_min"}]` | §5.2 | 5, 7 | `race-report.spec.ts`, `results.int-spec.ts` |
-| P8 | `ring` is the number from `entries` | §5.2, §6.1 | 5 | scenario `09-ring-replaced-chain-late` |
-| P9 | Speed in m/min, rounded to 2 decimals | §5.2, §6.5 | 4 | `rounding.spec.ts`, scenario `01-basic` (1000.125 → 1000.13), `14-timestamp-formats` (ms precision) |
+| P7 | `GET /races/{race_id}/results` → birds from `entries` that finished, fastest first, `[{"ring","speed_m_per_min"}]` | §5.2 | 5, 7 | `race-report.spec.ts`, `results.int-spec.ts`, scenario `20-rounded-tie-order` (order by exact speed) |
+| P8 | `ring` is the number from `entries` | §5.2, §6.1 | 5 | scenarios `09-ring-replaced-chain-late`, `28-ids-verbatim` |
+| P9 | Speed in m/min, rounded to 2 decimals | §5.2, §6.5 | 4 | `rounding.spec.ts`, scenario `01-basic` (1000.125 → 1000.13), `14-timestamp-formats` (ms precision), `19-rounding-half-up` |
 
 ## Facts the implementation must handle
 
 | # | Brief fact | Spec | Task | Proof |
 |---|---|---|---|---|
-| F1 | ISO 8601 UTC timestamps; `clock` is the timer's own reading | §5.1, §6.3 | 2, 4 | `parseInstant` tests, scenario `14-timestamp-formats` |
-| F2 | Retries → same event several times | §5.1, ADR-0006 | 3, 6 | duplicate tests, scenario `02-duplicates`, permutation property (`test/scenarios/scenarios.spec.ts`) |
-| F3 | Arbitrary order; timer silent for hours then sends everything | ADR-0002, §6.3 | 6, 9 | permutation property, scenario `03-race-event-last`, simulator burst |
-| F4 | `seq` increases per timer; `timer_id`+`seq` unique | §5.1, §6.3 | 3, 4 | conflict test, clock tests, scenario `15-two-races-same-birds` |
-| F5 | Timer records every entry: before release, after, repeats, non-entered birds | §6.4 | 5 | scenarios `04`, `05` |
-| F6 | Clock correct rate; correct time until first outage | §6.3, ADR-0004 | 4 | clock tests (segment 0) |
-| F7 | Outage → reset → `power_on`; later `clock_check` with true time | §6.3, ADR-0004 | 4, 5 | scenarios `06`, `07`, `08` |
-| F8 | Ring lost → new ring → `ring_replaced`, maybe late or never; never during a race | §6.1, ADR-0005 | 4, 5 | scenarios `09`, `10` |
-| F9 | `entries` holds the ring the bird was registered with | §6.1 | 5 | scenario `09` |
-| F10 | Flight time = release → first entry into **its own** loft after release | §6.2, §6.4, ADR-0003 | 5 | scenarios `11`, `12` |
-| F11 | Speed = distance / flight time; fastest wins | §6.5 | 5 | scenario `01-basic` |
+| F1 | ISO 8601 UTC timestamps; `clock` is the timer's own reading | §5.1, §6.3 | 2, 4 | `parseInstant` tests, scenarios `14-timestamp-formats`, `18-release-boundary-ms` |
+| F2 | Retries → same event several times | §5.1, ADR-0006 | 3, 6 | duplicate tests, scenarios `02-duplicates`, `16`, permutation property (`test/scenarios/scenarios.spec.ts`) |
+| F3 | Arbitrary order; timer silent for hours then sends everything | ADR-0002, §6.3 | 6, 9 | permutation property, scenarios `03-race-event-last`, `16`, `17`, `22-silent-timer-burst-inferred`, simulator burst |
+| F4 | `seq` increases per timer; `timer_id`+`seq` unique | §5.1, §6.3 | 3, 4 | conflict test, clock tests, scenarios `06`, `08`, `16` (seq 0, multi-digit seqs), `17` under the permutation property |
+| F5 | Timer records every entry: before release, after, repeats, non-entered birds | §6.4 | 5 | scenarios `04`, `05`, `18`, `25-unknown-bound-boundaries` |
+| F6 | Clock correct rate; correct time until first outage | §6.3, ADR-0004 | 4 | clock tests (segment 0), scenario `21-segment0-deviating-check` |
+| F7 | Outage → reset → `power_on`; later `clock_check` with true time | §6.3, ADR-0004 | 4, 5 | scenarios `06`, `07`, `08`, `16`, `17`, `25` |
+| F8 | Ring lost → new ring → `ring_replaced`, maybe late or never; never during a race | §6.1, ADR-0005 | 4, 5 | scenarios `09`, `10`, `23-ring-links-drive-inference`, `24-ring-merge-ambiguous` |
+| F9 | `entries` holds the ring the bird was registered with | §6.1 | 5 | scenarios `09`, `24` |
+| F10 | Flight time = release → first entry into **its own** loft after release | §6.2, §6.4, ADR-0003 | 5 | scenarios `11`, `12`, `22`, `23`, `26-simultaneous-races-per-race-loft`, `27-timer-named-other-race-loft` |
+| F11 | Speed = distance / flight time; fastest wins | §6.5, §5.2 | 5 | scenarios `01-basic`, `15-two-races-same-birds`, `20-rounded-tie-order` |
 
 ## Conditions and evaluation
 

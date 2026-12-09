@@ -14,6 +14,19 @@ describe('parseInstant', () => {
   it('parses Z', () => expect(parseInstant('2026-06-01T07:12:30Z')).toBe(T0));
   it('parses offsets', () =>
     expect(parseInstant('2026-06-01T10:12:30+03:00')).toBe(T0));
+  it('parses a positive basic offset (+hhmm)', () =>
+    expect(parseInstant('2026-06-01T10:12:30+0300')).toBe(T0));
+  it('parses a negative basic offset (-hhmm) with minutes', () =>
+    expect(parseInstant('2026-06-01T04:42:30-0230')).toBe(T0));
+  it('accepts basic offsets at the protocol boundary', () =>
+    expect(
+      must({
+        type: 'power_on',
+        timer_id: 'T1',
+        seq: 1,
+        clock: '2026-06-01T04:42:30-0230',
+      }),
+    ).toEqual({ type: 'power_on', timerId: 'T1', seq: 1, clock: T0 }));
   it('treats no zone as UTC', () =>
     expect(parseInstant('2026-06-01T07:12:30')).toBe(T0));
   it('truncates sub-ms', () =>

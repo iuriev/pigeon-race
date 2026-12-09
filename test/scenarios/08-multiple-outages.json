@@ -10,7 +10,7 @@
     "  5 power_on (clock reset to 2010-05-05T00:00:00Z)",
     "  6 arrival UA-26-0071 clock 2010-05-05T00:20:00Z",
     "  7 clock_check clock 2010-05-05T01:00:00Z = true 2026-06-01T07:55:00Z -> segment 2: true = clock + (2026-06-01T06:55 - 2010-05-05T00:00)",
-    "    so seq 6 -> 06:55 + 00:20 = 07:15:00. 60000 m / 75 min = 800.00 (segment 1's offset would give a 2016 date)",
+    "    so seq 6 -> 06:55 + 00:20 = 07:15:00. 60000 m / 75 min = 800.00 (segment 1's offset would give a 2036 date)",
     "  8 power_on, 9 repeat entry of UA-26-0071 with no check in segment 3: it comes after the seq 6 finish in seq order (and its lower bound 07:55 >= 07:15) -> not blocking."
   ],
   "events": [
