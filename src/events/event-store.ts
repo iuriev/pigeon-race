@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { EventConflictEntity } from '../db/event-conflict.entity.js';
@@ -49,9 +50,16 @@ export class EventStore {
       return { status: 'duplicate' };
     }
 
+    const payloadHash = createHash('sha256')
+      .update(canonicalJson(event))
+      .digest('hex');
     await this.dataSource
-      .getRepository(EventConflictEntity)
-      .insert({ idemKey, raw: raw as object });
+      .createQueryBuilder()
+      .insert()
+      .into(EventConflictEntity)
+      .values({ idemKey, payloadHash, raw: raw as object })
+      .orIgnore()
+      .execute();
     this.logger.warn(
       `conflicting event for key ${idemKey}: keeping first version`,
     );

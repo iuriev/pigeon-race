@@ -87,6 +87,23 @@ describe('POST /events', () => {
       ['invalid JSON', '{not json'],
       ['unknown type', JSON.stringify({ type: 'nope' })],
       ['missing field', JSON.stringify({ ...arrival, ring: undefined })],
+      ['NUL in ring', JSON.stringify({ ...arrival, ring: 'UA\u00001' })],
+      [
+        'lone surrogate in ring',
+        '{"type":"arrival","timer_id":"T1","seq":1,"race_id":"R1","ring":"UA\\ud8001","clock":"2026-06-01T07:12:30Z"}',
+      ],
+      [
+        'NUL in unknown extra field',
+        JSON.stringify({ ...arrival, extra: { deep: ['a\u0000b'] } }),
+      ],
+      [
+        'lone surrogate in unknown extra field',
+        '{"type":"arrival","timer_id":"T1","seq":1,"race_id":"R1","ring":"UA-1","clock":"2026-06-01T07:12:30Z","x":["\\udc00"]}',
+      ],
+      [
+        'NUL in extra key',
+        '{"type":"arrival","timer_id":"T1","seq":1,"race_id":"R1","ring":"UA-1","clock":"2026-06-01T07:12:30Z","k\\u0000":1}',
+      ],
     ])('%s', async (_name, body) => {
       const res = await post()
         .set('content-type', 'application/json')
@@ -116,5 +133,65 @@ describe('POST /events', () => {
     }
     expect(await count('events')).toBe(1);
     expect(await count('event_conflicts')).toBe(0);
+  });
+
+  it('accepts a race larger than 100 kB (3000 entries)', async () => {
+    const entries = Array.from({ length: 3000 }, (_, i) => ({
+      ring: `UA-${String(i).padStart(6, '0')}`,
+      loft_id: 'L1',
+    }));
+    const body = {
+      type: 'race',
+      race_id: 'BIG',
+      release_at: '2026-06-01T06:00:00Z',
+      entries,
+      distances_m: { L1: 100000 },
+    };
+    expect(JSON.stringify(body).length).toBeGreaterThan(100 * 1024);
+    const res = await post().send(body);
+    expect(res.status).toBe(201);
+  });
+
+  it('records a repeated identical conflicting payload only once', async () => {
+    await post().send(arrival).expect(201);
+    const other = { ...arrival, ring: 'UA-2' };
+    for (let i = 0; i < 3; i++) {
+      const res = await post().send(other);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: 'conflict_ignored' });
+    }
+    expect(await count('event_conflicts')).toBe(1);
+    await post()
+      .send({ ...arrival, ring: 'UA-3' })
+      .expect(200);
+    expect(await count('event_conflicts')).toBe(2);
+  });
+
+  it('rejects text/plain with 400', async () => {
+    const res = await post()
+      .set('content-type', 'text/plain')
+      .send(JSON.stringify(arrival));
+    expect(res.status).toBe(400);
+  });
+
+  it('treats a race with reordered entries and distance keys as a duplicate', async () => {
+    const race = {
+      type: 'race',
+      race_id: 'R2',
+      release_at: '2026-06-01T06:00:00Z',
+      entries: [
+        { ring: 'A', loft_id: 'L1' },
+        { ring: 'B', loft_id: 'L2' },
+      ],
+      distances_m: { L1: 1000, L2: 2000 },
+    };
+    await post().send(race).expect(201);
+    const res = await post().send({
+      ...race,
+      entries: [...race.entries].reverse(),
+      distances_m: { L2: 2000, L1: 1000 },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'duplicate' });
   });
 });
