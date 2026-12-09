@@ -31,7 +31,8 @@ const report = (
   timerEvents: TimerEvent[],
   ringReplacements: RingReplacement[] = [],
   allRaces: RaceDef[] = [r],
-): RaceReport => computeRaceReport({ race: r, allRaces, timerEvents, ringReplacements });
+): RaceReport => computeRaceReport({ race: r, allRaces, timerEvents, ringReplacements }, TOLERANCE);
+const TOLERANCE = 2000;
 const entry = (rep: RaceReport, ring: string): EntryReport => {
   const e = rep.entries.find((x) => x.ring === ring);
   if (!e) throw new Error(`no entry ${ring}`);
@@ -57,7 +58,7 @@ describe('computeRaceReport / toResults', () => {
     ]);
     expect(entry(rep, 'a')).toEqual({
       ring: 'a', loftId: 'A', status: 'finished', distanceM: 60000, speedMPerMin: 1000,
-      finish: { timerId: 'A', seq: 1, ringRead: 'a', rawClock: at('07:00:00'), trueTime: at('07:00:00'), offsetMs: 0, loftTier: 'explicit' },
+      finish: { timerId: 'A', seq: 1, ringRead: 'a', rawClock: at('07:00:00'), trueTime: at('07:00:00'), offsetMs: 0, loftTier: 'explicit', timerSuspicious: false },
     });
     expect(rep.raceId).toBe('R1');
     expect(rep.releaseAt).toBe(RELEASE);
@@ -408,13 +409,13 @@ describe('computeRaceReport / toResults', () => {
     const reps = [{ oldRing: 'UA-9', newRing: 'UA-1' }];
     const input = { race: r1, allRaces: [r0, r1], timerEvents: events, ringReplacements: reps };
     const copy = structuredClone(input);
-    const base = computeRaceReport(input);
+    const base = computeRaceReport(input, TOLERANCE);
     const shuffled = computeRaceReport({
       race: r1,
       allRaces: [r1, r0, r1],
       timerEvents: [...events].reverse().concat(events),
       ringReplacements: [...reps, ...reps],
-    });
+    }, TOLERANCE);
     expect(shuffled).toEqual(base);
     expect(input).toEqual(copy);
     expect(toResults(base)).toEqual([
@@ -422,5 +423,24 @@ describe('computeRaceReport / toResults', () => {
       { ring: 'a', speed_m_per_min: 1000 },
       { ring: 'b', speed_m_per_min: 910 },
     ]);
+  });
+
+  it('marks finishes recorded by a suspicious timer without changing results (spec §7)', () => {
+    const honest = [
+      arrival('A', 1, 'a', at('07:00:00')),
+      arrival('B', 1, 'b', at('06:50:00')),
+      arrival('C', 1, 'c', at('07:21:00')),
+    ];
+    // Timer A: a segment-0 clock_check 10 min off (and in another race's time frame) -> suspicious.
+    const tampered = [...honest, check('A', 2, at('08:10:00'), at('08:00:00'))];
+    const base = report(ABC, honest);
+    const rep = report(ABC, tampered);
+    expect(toResults(rep)).toEqual(toResults(base));
+    expect(entry(rep, 'a').finish).toMatchObject({ timerId: 'A', timerSuspicious: true });
+    expect(entry(rep, 'b').finish).toMatchObject({ timerId: 'B', timerSuspicious: false });
+    expect(entry(rep, 'c').finish).toMatchObject({ timerId: 'C', timerSuspicious: false });
+    // The tolerance is passed in: a wider one makes the same timer ok.
+    const wide = computeRaceReport({ race: ABC, allRaces: [ABC], timerEvents: tampered, ringReplacements: [] }, 600000);
+    expect(entry(wide, 'a').finish).toMatchObject({ timerId: 'A', timerSuspicious: false });
   });
 });

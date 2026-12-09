@@ -4,8 +4,9 @@ import type { RawEvent } from '../../src/protocol/normalize.js';
 import { loadScenarios, toRaceInput } from './load.js';
 import { fnv1a, mulberry32, shuffleWithDuplicates } from './permute.js';
 
+const TOLERANCE = 2000;
 const results = (events: RawEvent[], raceId: string) =>
-  toResults(computeRaceReport(toRaceInput(events, raceId)));
+  toResults(computeRaceReport(toRaceInput(events, raceId), TOLERANCE));
 
 const PERMUTATIONS = 25;
 const scenarios = loadScenarios();

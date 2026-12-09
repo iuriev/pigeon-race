@@ -48,7 +48,7 @@ before a task is accepted.
 
 | # | Brief | Where |
 |---|---|---|
-| C1 | At least one dispute settled well | Clock cheating — spec §7, ADR-0007, Task 8 |
+| C1 | At least one dispute settled well | Clock cheating — spec §7, ADR-0007, Task 8: `src/domain/integrity.ts` (unit `src/domain/integrity.spec.ts`), `GET /timers/{timer_id}/integrity` and `GET /timers` (`test/integration/integrity.int-spec.ts`, incl. fixture `21` results unchanged), `timerSuspicious` in `/report` (`src/domain/race-report.spec.ts`) |
 | C2 | Simulator behaviour is ours to design | Spec §8, ADR-0008, Task 9 |
 | C3 | Work with AI agents; leave agent instructions, tests, verification scripts in repo | `CLAUDE.md`, `.claude/agents/`, `docs/ai-workflow.md`, `scripts/` |
 | C4 | Choice of language/framework/DB explained | ADR-0001 |

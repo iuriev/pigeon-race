@@ -1,4 +1,5 @@
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import { config } from '../config.js';
 import {
   computeRaceReport,
   toResults,
@@ -31,6 +32,7 @@ function renderReport(r: RaceReport) {
         trueTime: iso(e.finish.trueTime),
         offsetMs: e.finish.offsetMs,
         loftTier: e.finish.loftTier,
+        timerSuspicious: e.finish.timerSuspicious,
       },
     })),
     timers: r.timers.map((t) => ({
@@ -61,13 +63,13 @@ export class RacesController {
   ): Promise<{ ring: string; speed_m_per_min: number }[]> {
     const input = await this.repo.load(raceId);
     if (!input) throw notFound();
-    return toResults(computeRaceReport(input));
+    return toResults(computeRaceReport(input, config.clockToleranceMs));
   }
 
   @Get(':raceId/report')
   async report(@Param('raceId') raceId: string) {
     const input = await this.repo.load(raceId);
     if (!input) throw notFound();
-    return renderReport(computeRaceReport(input));
+    return renderReport(computeRaceReport(input, config.clockToleranceMs));
   }
 }

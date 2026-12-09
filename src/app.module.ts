@@ -5,6 +5,7 @@ import { dataSourceOptions } from './db/data-source.js';
 import { EventsModule } from './events/events.module.js';
 import { HealthController } from './health/health.controller.js';
 import { RacesModule } from './races/races.module.js';
+import { TimersModule } from './timers/timers.module.js';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { RacesModule } from './races/races.module.js';
     }),
     EventsModule,
     RacesModule,
+    TimersModule,
   ],
   controllers: [HealthController],
 })

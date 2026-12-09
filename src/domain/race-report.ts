@@ -1,5 +1,6 @@
 import { buildTimerClocks, type TimerClock } from './clock.js';
 import { cmp } from './compare.js';
+import { checkTimerIntegrity } from './integrity.js';
 import { inferTimerLofts, timerLoftFor, uniqueArrivals, type Arrival, type LoftTier } from './lofts.js';
 import { buildRingIndex } from './rings.js';
 import { denoise, roundHalfUp2 } from './rounding.js';
@@ -15,6 +16,8 @@ export interface Finish {
   trueTime: number;
   offsetMs: number;
   loftTier: LoftTier;
+  /** Spec §7: the recording timer's integrity verdict is `suspicious`. Never changes the result. */
+  timerSuspicious: boolean;
 }
 
 export interface EntryReport {
@@ -116,7 +119,16 @@ function walkTimer(candidates: Arrival[], clock: TimerClock, releaseAt: number, 
     const trueTime = a.clock + offset;
     if (trueTime <= releaseAt) continue;
     return {
-      finish: { timerId: a.timerId, seq: a.seq, ringRead: a.ring, rawClock: a.clock, trueTime, offsetMs: offset, loftTier: tier },
+      finish: {
+        timerId: a.timerId,
+        seq: a.seq,
+        ringRead: a.ring,
+        rawClock: a.clock,
+        trueTime,
+        offsetMs: offset,
+        loftTier: tier,
+        timerSuspicious: false,
+      },
       unknownSeqs,
     };
   }
@@ -134,7 +146,11 @@ function speedOf(distanceM: number, flightMs: number): number | null {
   return Number.isFinite(rounded) ? rounded : null;
 }
 
-export function computeRaceReport(input: RaceInput): RaceReport {
+/**
+ * Pure function of its arguments. `clockToleranceMs` (spec §7, `CLOCK_TOLERANCE_MS`) only sets
+ * `finish.timerSuspicious`; it never affects statuses, finishes or speeds.
+ */
+export function computeRaceReport(input: RaceInput, clockToleranceMs: number): RaceReport {
   const { race } = input;
   const rings = buildRingIndex(input.ringReplacements);
   const arrivals = uniqueArrivals(input.timerEvents.filter((e): e is Arrival => e.type === 'arrival'));
@@ -171,6 +187,19 @@ export function computeRaceReport(input: RaceInput): RaceReport {
     let k = knownCache.get(timerId);
     if (!k) knownCache.set(timerId, (k = new KnownTimes(pointsByTimer.get(timerId) ?? [])));
     return k;
+  };
+
+  // Spec §7: integrity verdict over all of a timer's events, computed once per timer on demand.
+  const eventsByTimer = new Map<string, TimerEvent[]>();
+  for (const e of input.timerEvents) pushTo(eventsByTimer, e.timerId, e);
+  const suspicious = new Map<string, boolean>();
+  const isSuspicious = (timerId: string): boolean => {
+    let v = suspicious.get(timerId);
+    if (v === undefined) {
+      v = checkTimerIntegrity(timerId, eventsByTimer.get(timerId) ?? [], clockToleranceMs).verdict === 'suspicious';
+      suspicious.set(timerId, v);
+    }
+    return v;
   };
 
   const entriesPerBird = new Map<string, number>();
@@ -217,7 +246,7 @@ export function computeRaceReport(input: RaceInput): RaceReport {
     const speed = speedOf(distanceM, best.trueTime - race.releaseAt);
     // Spec §6.5: a non-finite speed (absurd distance) makes the entry invalid instead of failing the race.
     if (speed === null) return { ...base, status: 'invalid_entry' };
-    return { ...base, status: 'finished', finish: best, speedMPerMin: speed };
+    return { ...base, status: 'finished', finish: { ...best, timerSuspicious: isSuspicious(best.timerId) }, speedMPerMin: speed };
   });
 
   entries.sort((a, b) => cmp(a.ring, b.ring) || cmp(a.loftId, b.loftId));

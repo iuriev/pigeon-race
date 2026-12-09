@@ -9,7 +9,7 @@ import {
   type RawEvent,
 } from '../protocol/normalize.js';
 import { parseEvent } from '../protocol/parse-event.js';
-import { toRaceInput } from './event-mapper.js';
+import { toRaceInput, toTimerEvents } from './event-mapper.js';
 
 /** What the event store keeps: first payload per idempotency key, as it comes back from jsonb. */
 function storedPayloads(events: RawEvent[]): NormalizedEvent[] {
@@ -137,5 +137,14 @@ describe('toRaceInput (stored payloads -> domain input)', () => {
     expect(() => toRaceInput([bogus], 'R1')).toThrow(
       'unexpected stored event type: "teleport"',
     );
+  });
+
+  describe.each(scenarios)('$file timer events', ({ events, expected }) => {
+    it('toTimerEvents equals the timer events of the race input', () => {
+      const raceId = Object.keys(expected)[0];
+      expect(toTimerEvents(storedPayloads(events))).toEqual(
+        harnessInput(events, raceId).timerEvents,
+      );
+    });
   });
 });

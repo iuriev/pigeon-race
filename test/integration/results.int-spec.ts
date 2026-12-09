@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { config } from '../../src/config.js';
 import { computeRaceReport } from '../../src/domain/race-report.js';
 import type { RawEvent } from '../../src/protocol/normalize.js';
 import { RaceContextRepository } from '../../src/races/race-context.repository.js';
@@ -76,8 +77,8 @@ describe('race results and report', () => {
         // The stored-event path yields the same domain report as the scenario harness.
         const input = await repo.load(raceId);
         expect(input).not.toBeNull();
-        expect(computeRaceReport(input!)).toEqual(
-          computeRaceReport(toRaceInput(events, raceId)),
+        expect(computeRaceReport(input!, config.clockToleranceMs)).toEqual(
+          computeRaceReport(toRaceInput(events, raceId), config.clockToleranceMs),
         );
       }
     },
@@ -172,6 +173,7 @@ describe('race results and report', () => {
         trueTime: '2026-06-01T06:48:00.000Z',
         offsetMs: 0,
         loftTier: 'explicit',
+        timerSuspicious: false,
       },
     });
   });
@@ -199,6 +201,7 @@ describe('race results and report', () => {
         trueTime: '2026-06-01T07:00:00.000Z',
         offsetMs: Date.UTC(2026, 5, 1, 6, 30) - Date.UTC(2000, 0, 1),
         loftTier: 'explicit',
+        timerSuspicious: false,
       },
     });
     expect(res.body.timers).toEqual([

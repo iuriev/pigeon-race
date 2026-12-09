@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, In, type EntityManager } from 'typeorm';
 import { EventEntity } from '../db/event.entity.js';
 import type { RaceInput } from '../domain/race-report.js';
+import type { TimerEvent } from '../domain/types.js';
 import type { NormalizedEvent } from '../protocol/normalize.js';
-import { toRaceInput } from './event-mapper.js';
+import { toRaceInput, toTimerEvents } from './event-mapper.js';
 
 const TIMER_TYPES = ['arrival', 'power_on', 'clock_check'];
 
@@ -20,10 +21,14 @@ export class RaceContextRepository {
   private async payloads(
     em: EntityManager,
     types: string[],
+    timerId?: string,
   ): Promise<NormalizedEvent[]> {
     const rows = await em.getRepository(EventEntity).find({
       select: { id: true, payload: true },
-      where: { type: In(types) },
+      where:
+        timerId === undefined
+          ? { type: In(types) }
+          : { type: In(types), timerId },
       order: { id: 'ASC' },
     });
     return rows.map((r) => r.payload);
@@ -45,6 +50,16 @@ export class RaceContextRepository {
       const replacements = await this.payloads(em, ['ring_replaced']);
       return toRaceInput([...races, ...timerEvents, ...replacements], raceId);
     });
+  }
+
+  /**
+   * Timer events (arrival, power_on, clock_check) of one timer, or of every timer when `timerId` is
+   * omitted. A single query, so it reads one consistent snapshot. Ids are compared verbatim.
+   */
+  async timerEvents(timerId?: string): Promise<TimerEvent[]> {
+    return toTimerEvents(
+      await this.payloads(this.dataSource.manager, TIMER_TYPES, timerId),
+    );
   }
 
   /** All received races (for the UI and reviewers), sorted by raceId. */
