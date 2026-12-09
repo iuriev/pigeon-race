@@ -20,8 +20,12 @@ async function main(): Promise<void> {
   if (!RACE_ID) throw new Error('RACE_ID is not set');
   const sim = JSON.parse(
     readFileSync(join(OUT_DIR, `${RACE_ID}.json`), 'utf8'),
-  ) as { expected: unknown[]; complete: boolean };
-  if (sim.complete !== true || sim.expected.length === 0) {
+  ) as { expected?: unknown; complete?: unknown };
+  if (
+    sim.complete !== true ||
+    !Array.isArray(sim.expected) ||
+    sim.expected.length === 0
+  ) {
     throw new Error(`${RACE_ID} is not a complete race with finishers`);
   }
   const res = await fetch(

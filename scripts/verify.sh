@@ -19,6 +19,7 @@ export APP_PORT="${APP_PORT:-8080}"
 HEALTH_TIMEOUT_S="${HEALTH_TIMEOUT_S:-180}"
 RACE_TIMEOUT_S="${RACE_TIMEOUT_S:-300}"
 export HONEST_TIMEOUT_S="${HONEST_TIMEOUT_S:-180}"
+export TAMPER_TIMEOUT_S="${TAMPER_TIMEOUT_S:-60}"
 
 step() { printf '\n==> %s\n' "$*"; }
 diagnose() {
@@ -65,8 +66,8 @@ echo "complete=${complete} in-progress=${incomplete} (${open_ids})"
 step "Running conformance (scenario fixtures) and oracle (simulated races) in the verify container"
 docker compose run --rm --build verify || fail "verify container reported failures"
 
-step "Clock integrity in the verify container: tampered timer suspicious, honest timers ok (honest timeout ${HONEST_TIMEOUT_S}s)"
-docker compose run --rm -e HONEST_TIMEOUT_S verify npx tsx src/tools/verify-integrity.ts ||
+step "Clock integrity in the verify container: tampered timer suspicious, honest timers ok (tamper timeout ${TAMPER_TIMEOUT_S}s, honest timeout ${HONEST_TIMEOUT_S}s)"
+docker compose run --rm -e HONEST_TIMEOUT_S -e TAMPER_TIMEOUT_S verify npx tsx src/tools/verify-integrity.ts ||
   fail "clock integrity check failed"
 
 step "verify.sh: ALL CHECKS PASSED"
