@@ -113,8 +113,18 @@ Accepted even if they reference unknown things: an `arrival` for a race we have 
 seen yet, a ring not in any race, a timer we have never heard of. Late context must
 be able to make them meaningful later.
 
+An `arrival` without a race — `race_id` null, `""` or missing (timers also record birds that
+were not entered in any race) — is accepted (`201`) and normalized to "no race": the three forms
+are the same payload, so a resend in another form is a `duplicate`. Its idempotency key is still
+(`timer_id`, `seq`). It is never a finish candidate (§6.4.1) and never counts for loft inference
+(§6.2), but it takes part in its timer's `seq` order and, when its offset is known, it is a
+known-time point for bounding unknown times (§6.4.2). A whitespace-only `race_id` stays a blank
+id → `400`.
+
 Validation rules (structural → `400`):
-- Timestamps: ISO 8601 (brief example `2026-06-01T07:12:30Z`) with `Z` or an explicit
+- Timestamps: ISO 8601 (brief example `2026-06-01T07:12:30Z`); date and time separated by `T`
+  or a single space (RFC 3339 allows the space; both forms are the same instant, so a resend in
+  the other form is a `duplicate`), with `Z` or an explicit
   offset (extended `+hh:mm` or basic `+hhmm`), normalized to UTC; no offset → treated as UTC. Millisecond precision
   (sub-ms truncated). A date-only value or an impossible calendar date (`2026-02-30`) is
   unparseable → `400` (an event instant needs a time; silently rolling dates over would corrupt data).
@@ -258,7 +268,8 @@ promise contiguous seq. Documented in ADR-0004.
   offsets beyond tolerance — the clock was adjusted between them.
 - **Clock went backwards**: within a segment, `clock` decreases as `seq` increases.
 
-Tolerance: 2 s, configurable (`CLOCK_TOLERANCE_MS`). Results are **not** altered by
+Tolerance: 2 s, configurable (`CLOCK_TOLERANCE_MS`; a value that is not a finite number ≥ 0
+stops the app at startup with a clear error). Results are **not** altered by
 integrity findings: before the first outage we keep offset 0 exactly as the brief states
 ("до першого вимкнення світла він показує правильний час"); a deviating check proves
 the clock was touched at *some* point but not that it was wrong during the race. The
@@ -292,9 +303,13 @@ tampered timer.
 - Restart-safe: data persists across `down`/`up`, so every run uses a fresh run id in
   `race_id`s and continues timer `seq` from a monotonic base (e.g. derived from run start
   time). A restart therefore never produces idempotency conflicts with earlier runs.
+- Simulator ids are namespaced: every timer and loft id is `sim-loft-01..06` (races `sim-…`,
+  rings carry the run id), so simulator data never influences a grader's data. Loft inference
+  (§6.2) counts arrivals across all stored races, so a simulator timer sharing a grader's timer id
+  (e.g. `loft-01`) could flip that timer's inferred loft and zero the grader's results.
 - Timers persist across races and runs, so clock state must not leak between races:
-  `loft-01..03` get a `power_on` + honest `clock_check` at the start of every race (plus the
-  mid-race outage); `loft-04..06` never lose power and host the tamper (+7 min, then a
+  `sim-loft-01..03` get a `power_on` + honest `clock_check` at the start of every race (plus the
+  mid-race outage); `sim-loft-04..06` never lose power and host the tamper (+7 min, then a
   `clock_check` in segment 0, then the clock is set right again before the next race).
 - Writes the **ground-truth expected results** (computed from its own generation model,
   not from the app's domain code) to a shared volume / logs, so

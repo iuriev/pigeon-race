@@ -8,7 +8,7 @@ describe('verify-integrity rules', () => {
   it('summarizes the verdict and the check_deviation_before_outage finding', () => {
     expect(
       summarize({
-        timerId: 'loft-05',
+        timerId: 'sim-loft-05',
         verdict: 'suspicious',
         findings: [
           { code: 'clock_jump', seq: 1 },
@@ -30,14 +30,14 @@ describe('verify-integrity rules', () => {
   it('a tampered timer must be suspicious with a deviation finding', () => {
     expect(
       tamperedTimers({
-        'loft-04': { verdict: 'ok', deviation: false },
-        'loft-05': { verdict: 'suspicious', deviation: false },
-        'loft-06': { verdict: 'suspicious', deviation: true },
+        'sim-loft-04': { verdict: 'ok', deviation: false },
+        'sim-loft-05': { verdict: 'suspicious', deviation: false },
+        'sim-loft-06': { verdict: 'suspicious', deviation: true },
       }),
-    ).toEqual(['loft-06']);
+    ).toEqual(['sim-loft-06']);
     expect(
       tamperedTimers({
-        'loft-04': { verdict: 'suspicious', deviation: false },
+        'sim-loft-04': { verdict: 'suspicious', deviation: false },
       }),
     ).toEqual([]);
   });
@@ -45,10 +45,10 @@ describe('verify-integrity rules', () => {
   it('flags every honest timer whose verdict is not ok', () => {
     expect(
       flaggedTimers({
-        'loft-01': { verdict: 'ok', deviation: false },
-        'loft-02': { verdict: 'suspicious', deviation: false },
-        'loft-03': { verdict: 'suspicious', deviation: true },
+        'sim-loft-01': { verdict: 'ok', deviation: false },
+        'sim-loft-02': { verdict: 'suspicious', deviation: false },
+        'sim-loft-03': { verdict: 'suspicious', deviation: true },
       }),
-    ).toEqual(['loft-02', 'loft-03']);
+    ).toEqual(['sim-loft-02', 'sim-loft-03']);
   });
 });

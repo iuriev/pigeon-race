@@ -84,4 +84,17 @@ describe('conformance id prefixing', () => {
       ],
     });
   });
+
+  it('leaves a null, empty or missing race_id of an arrival as it is (spec 5.1: no race)', () => {
+    const base = {
+      type: 'arrival',
+      timer_id: 'T',
+      seq: 1,
+      ring: 'NE',
+      clock: '2026-06-01T07:00:00Z',
+    };
+    expect(prefixEvent({ ...base, race_id: null }, P).race_id).toBeNull();
+    expect(prefixEvent({ ...base, race_id: '' }, P).race_id).toBe('');
+    expect('race_id' in prefixEvent(base, P)).toBe(false);
+  });
 });

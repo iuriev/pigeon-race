@@ -25,7 +25,7 @@ const ID_FIELDS = [
 ] as const;
 
 const pre = (prefix: string, v: unknown): unknown =>
-  typeof v === 'string' ? prefix + v : v;
+  typeof v === 'string' && v !== '' ? prefix + v : v;
 
 /** Returns a deep copy of one wire event with every id prefixed; other fields are untouched. */
 export function prefixEvent(event: Json, prefix: string): Json {

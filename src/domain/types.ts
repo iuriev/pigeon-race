@@ -10,7 +10,7 @@ export type TimerEvent =
       type: 'arrival';
       timerId: string;
       seq: number;
-      raceId: string;
+      raceId: string | null;
       ring: string;
       clock: number;
     }

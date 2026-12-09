@@ -207,3 +207,35 @@ describe('parseEvent', () => {
     if (!r.ok) expect(r.errors.length).toBeGreaterThan(0);
   });
 });
+
+describe('arrival without a race (spec 5.1)', () => {
+  const base = {
+    type: 'arrival',
+    timer_id: 'T1',
+    seq: 5,
+    ring: 'NE-1',
+    clock: '2026-06-01T07:00:00Z',
+  };
+
+  it.each([
+    ['null', { race_id: null }],
+    ['empty string', { race_id: '' }],
+    ['missing', {}],
+  ])('accepts race_id %s and normalizes it to raceId null', (_n, patch) => {
+    expect(parseEvent({ ...base, ...patch })).toEqual({
+      ok: true,
+      event: {
+        type: 'arrival',
+        timerId: 'T1',
+        seq: 5,
+        raceId: null,
+        ring: 'NE-1',
+        clock: Date.UTC(2026, 5, 1, 7),
+      },
+    });
+  });
+
+  it.each([[' '], [true], [{}]])('still rejects race_id %j', (raceId) => {
+    expect(parseEvent({ ...base, race_id: raceId }).ok).toBe(false);
+  });
+});

@@ -8,8 +8,12 @@ export type LoftTier = 'explicit' | 'inferred' | 'unknown';
 /**
  * One arrival per (timerId, seq). Ingestion already enforces this; the domain repeats it so that
  * duplicated input never changes a result. If two differ (should not happen), the smallest by
- * (raceId, ring, clock) wins, so the choice does not depend on input order.
+ * (raceId, ring, clock) wins, so the choice does not depend on input order (a null raceId sorts first).
  */
+/** Null (no race) sorts before every race id; otherwise plain code-unit order. */
+const cmpRaceId = (a: string | null, b: string | null): number =>
+  a === b ? 0 : a === null ? -1 : b === null ? 1 : cmp(a, b);
+
 export function uniqueArrivals(arrivals: Arrival[]): Arrival[] {
   const byKey = new Map<string, Arrival>();
   for (const a of arrivals) {
@@ -17,7 +21,7 @@ export function uniqueArrivals(arrivals: Arrival[]): Arrival[] {
     const cur = byKey.get(key);
     if (
       !cur ||
-      (cmp(a.raceId, cur.raceId) ||
+      (cmpRaceId(a.raceId, cur.raceId) ||
         cmp(a.ring, cur.ring) ||
         cmp(a.clock, cur.clock)) < 0
     ) {
@@ -30,7 +34,8 @@ export function uniqueArrivals(arrivals: Arrival[]): Arrival[] {
 /**
  * Spec §6.2 tier 2 (ADR-0003). Per timer and loft, count the distinct (raceId, bird) pairs of entered
  * birds the timer recorded across all races (pre-release arrivals included); an arrival counts only
- * if its race is known and its bird matches exactly one entry of that race. Unique maximum → that
+ * if its race is known (an arrival without a race never counts) and its bird matches exactly one
+ * entry of that race. Unique maximum → that
  * loft. On a tie, drop tied lofts that are another timer's unique-maximum loft; if exactly one tied
  * loft remains it wins, else null (single pass). Every timer that has any arrival gets a key.
  */
@@ -57,6 +62,7 @@ export function inferTimerLofts(
   for (const a of arrivals) {
     const perTimer = pairs.get(a.timerId) ?? new Map<string, Set<string>>();
     pairs.set(a.timerId, perTimer);
+    if (a.raceId === null) continue;
     const bird = rings.birdOf(a.ring);
     const lofts = entriesByRace.get(a.raceId)?.get(bird);
     if (!lofts || lofts.length !== 1) continue;

@@ -129,6 +129,26 @@ describe('generateRace', () => {
     );
   });
 
+  it('namespaces every timer and loft id with sim- so it never collides with a grader id', () => {
+    expect([...LOFTS]).toEqual([
+      'sim-loft-01',
+      'sim-loft-02',
+      'sim-loft-03',
+      'sim-loft-04',
+      'sim-loft-05',
+      'sim-loft-06',
+    ]);
+    for (const race of season(5, RUN_A, 5)) {
+      for (const e of race.events) {
+        if (typeof e.timer_id === 'string') {
+          expect(e.timer_id.startsWith('sim-')).toBe(true);
+        }
+      }
+      const entries = race.events[0].entries as { loft_id: string }[];
+      for (const e of entries) expect(e.loft_id.startsWith('sim-')).toBe(true);
+    }
+  });
+
   it('has 6 lofts (timer ids = loft ids), whole-metre distances of 40–250 km, 3–5 birds each', () => {
     for (const race of season(3, RUN_A, 10)) {
       const ev = race.events[0];

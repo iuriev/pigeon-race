@@ -54,12 +54,12 @@ export function createRng(seed: number): Rng {
 // ---------------------------------------------------------------------------------------------
 
 export const LOFTS = [
-  'loft-01',
-  'loft-02',
-  'loft-03',
-  'loft-04',
-  'loft-05',
-  'loft-06',
+  'sim-loft-01',
+  'sim-loft-02',
+  'sim-loft-03',
+  'sim-loft-04',
+  'sim-loft-05',
+  'sim-loft-06',
 ] as const;
 /**
  * Timers that may lose power. Each starts every race with power_on + an honest clock_check, so its

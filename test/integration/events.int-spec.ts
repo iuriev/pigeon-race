@@ -217,6 +217,51 @@ describe('POST /events', () => {
         .expect(201);
     });
 
+    it('accepts a space instead of T, equal to the T form', async () => {
+      await post()
+        .send({ ...arrival, clock: '2026-06-01 07:12:30Z' })
+        .expect(201);
+      const res = await post().send(arrival);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: 'duplicate' });
+    });
+
+    it('accepts an arrival whose race_id is null, empty or missing as one race-less event', async () => {
+      const noRace: Record<string, unknown> = { ...arrival };
+      delete noRace.race_id;
+      const first = await post().send({ ...arrival, race_id: null });
+      expect(first.status).toBe(201);
+      expect(first.body).toEqual({ status: 'accepted' });
+      for (const body of [{ ...arrival, race_id: '' }, noRace]) {
+        const res = await post().send(body);
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ status: 'duplicate' });
+      }
+      const rows = await ds.query(
+        'SELECT race_id, idem_key, payload FROM events',
+      );
+      expect(rows).toEqual([
+        {
+          race_id: null,
+          idem_key: JSON.stringify(['timer', 'T1', 1]),
+          payload: {
+            type: 'arrival',
+            timerId: 'T1',
+            seq: 1,
+            raceId: null,
+            ring: 'UA-1',
+            clock: Date.UTC(2026, 5, 1, 7, 12, 30),
+          },
+        },
+      ]);
+    });
+
+    it('rejects a whitespace-only race_id with 400', async () => {
+      await post()
+        .send({ ...arrival, race_id: ' ' })
+        .expect(400);
+    });
+
     it('treats seq "1" and 1 as the same event', async () => {
       const first = await post().send({ ...arrival, seq: '1' });
       expect(first.status).toBe(201);

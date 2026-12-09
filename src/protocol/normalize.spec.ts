@@ -11,6 +11,12 @@ function must(raw: RawEvent): NormalizedEvent {
 }
 
 describe('parseInstant', () => {
+  it('accepts a space instead of T (RFC 3339)', () => {
+    expect(parseInstant('2026-06-01 07:12:30Z')).toBe(T0);
+    expect(parseInstant('2026-06-01 07:12:30')).toBe(T0);
+    expect(parseInstant('2026-06-01 10:12:30+03:00')).toBe(T0);
+    expect(parseInstant('2026-06-01 07:12:30.123456z')).toBe(T0 + 123);
+  });
   it('accepts lowercase t and z', () =>
     expect(parseInstant('2026-06-01t07:12:30z')).toBe(T0));
   it('accepts lowercase t with no zone', () =>
@@ -128,5 +134,55 @@ describe('canonicalJson', () => {
     expect(
       canonicalJson(must({ ...base, clock: '2026-06-01T07:00:00Z' })),
     ).not.toBe(canonicalJson(must({ ...base, clock: '2026-06-01T07:00:01Z' })));
+  });
+});
+
+describe('arrival without a race', () => {
+  const base = {
+    type: 'arrival',
+    timer_id: 'T1',
+    seq: 5,
+    ring: 'NE-1',
+    clock: '2026-06-01T07:00:00Z',
+  };
+
+  it('keeps the timer idempotency key', () => {
+    expect(idempotencyKey(must({ ...base, race_id: null }))).toBe(
+      JSON.stringify(['timer', 'T1', 5]),
+    );
+  });
+
+  it('null, empty and missing race_id are the same payload (a resend is a duplicate)', () => {
+    const a = canonicalJson(must({ ...base, race_id: null }));
+    expect(canonicalJson(must({ ...base, race_id: '' }))).toBe(a);
+    expect(canonicalJson(must(base))).toBe(a);
+    expect(canonicalJson(must({ ...base, race_id: 'R1' }))).not.toBe(a);
+  });
+});
+
+describe('space date/time separator', () => {
+  const base = { type: 'power_on', timer_id: 'T1', seq: 1 };
+
+  it('is the same payload as the T form (a resend is a duplicate)', () => {
+    expect(
+      canonicalJson(must({ ...base, clock: '2026-06-01 07:00:00Z' })),
+    ).toBe(canonicalJson(must({ ...base, clock: '2026-06-01T07:00:00Z' })));
+  });
+
+  it.each([
+    ['2026-06-01 07:00:00Z'],
+    ['2026-06-01 07:00'],
+    ['2026-06-01 07:00:00+03:00'],
+  ])('accepts %s', (clock) => {
+    expect(parseEvent({ ...base, clock }).ok).toBe(true);
+  });
+
+  it.each([
+    ['2026-06-01\t07:00:00Z'],
+    ['2026-06-01  07:00:00Z'],
+    ['2026-06-01 '],
+    [' 2026-06-01 07:00:00Z'],
+  ])('still rejects %j', (clock) => {
+    expect(parseEvent({ ...base, clock }).ok).toBe(false);
   });
 });

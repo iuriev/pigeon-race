@@ -1,8 +1,8 @@
 /**
  * End-to-end clock-integrity check against the running app (`APP_URL`), with bounded polling:
- *   - tampered timer: at least one of `loft-04..06` is `suspicious` with a
+ *   - tampered timer: at least one of `sim-loft-04..06` is `suspicious` with a
  *     `check_deviation_before_outage` finding (polled up to `TAMPER_TIMEOUT_S`, default 60 s);
- *   - honest outage timers: none of `loft-01..03` is `suspicious` (polled up to `HONEST_TIMEOUT_S`,
+ *   - honest outage timers: none of `sim-loft-01..03` is `suspicious` (polled up to `HONEST_TIMEOUT_S`,
  *     default 180 s). An in-flight race can make an outage timer suspicious for a moment (its
  *     clock_check stored before its power_on); interrupted races are re-delivered by the simulator
  *     on restart, so a timer still suspicious at the timeout is a failure.
@@ -13,8 +13,8 @@
  */
 import { pathToFileURL } from 'node:url';
 
-const TAMPERED = ['loft-04', 'loft-05', 'loft-06'];
-const HONEST = ['loft-01', 'loft-02', 'loft-03'];
+const TAMPERED = ['sim-loft-04', 'sim-loft-05', 'sim-loft-06'];
+const HONEST = ['sim-loft-01', 'sim-loft-02', 'sim-loft-03'];
 const POLL_MS = 3_000;
 
 export interface IntegritySummary {
@@ -91,7 +91,7 @@ const summaries = (
   Object.fromEntries(Object.entries(reports).map(([t, r]) => [t, r.summary]));
 
 async function checkTampered(appUrl: string, timeoutS: number): Promise<void> {
-  console.log('[integrity] the tampered timer (loft-04..06) is suspicious');
+  console.log('[integrity] the tampered timer (sim-loft-04..06) is suspicious');
   const deadline = Date.now() + timeoutS * 1000;
   for (;;) {
     const s = summaries(await fetchAll(appUrl, TAMPERED, deadline));
@@ -107,7 +107,7 @@ async function checkTampered(appUrl: string, timeoutS: number): Promise<void> {
     }
     if (Date.now() >= deadline) {
       throw new Error(
-        `no timer in loft-04..06 is suspicious with a check_deviation_before_outage finding after ${timeoutS}s`,
+        `no timer in sim-loft-04..06 is suspicious with a check_deviation_before_outage finding after ${timeoutS}s`,
       );
     }
     await sleep(POLL_MS);
@@ -116,14 +116,14 @@ async function checkTampered(appUrl: string, timeoutS: number): Promise<void> {
 
 async function checkHonest(appUrl: string, timeoutS: number): Promise<void> {
   console.log(
-    '[integrity] the honest outage timers (loft-01..03) are not suspicious',
+    '[integrity] the honest outage timers (sim-loft-01..03) are not suspicious',
   );
   const deadline = Date.now() + timeoutS * 1000;
   for (;;) {
     const reports = await fetchAll(appUrl, HONEST, deadline);
     const flagged = flaggedTimers(summaries(reports));
     if (flagged.length === 0) {
-      console.log('[integrity] loft-01..03: ok');
+      console.log('[integrity] sim-loft-01..03: ok');
       return;
     }
     if (Date.now() >= deadline) {

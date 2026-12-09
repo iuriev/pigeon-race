@@ -1,0 +1,98 @@
+{
+  "name": "29-arrival-without-race-bounds",
+  "fact": "Timers also record birds that were not entered in any race; such an arrival (race_id null, empty or missing) is never a finish, but it is still a known-time point of its timer.",
+  "notes": [
+    "Timer loft-A: seq 1 power_on; seq 2 arrival of UA-26-0291 (race R-norace) at reset clock 00:05 -> unknown time (segment 1 never gets a clock_check).",
+    "  seq 3 power_on again; segment 2: true = clock + (05:40 - 2000-01-01T00:00), from the seq 6 clock_check (clock 02:20 = true 08:00).",
+    "  seq 4 arrival of NE-29 with race_id null at clock 00:10 -> true 05:50 (before release).",
+    "  seq 5 arrival of UA-26-0291 at clock 01:20 -> true 07:00, a known finish: 60000 m / 60 min = 1000.00.",
+    "  Upper bound of the seq 2 unknown = smallest known time after it = 05:50 (the race-less seq 4) <= release -> irrelevant -> finished.",
+    "  Without the race-less arrival the upper bound would be 07:00 (seq 5) > release -> blocking -> pending_clock_check -> [].",
+    "Timer loft-B: seq 1 arrival of NE-29b with race_id \"\" and seq 2 arrival of NE-29c without race_id: stored, never candidates.",
+    "  seq 3 UA-26-0292 at 06:48 -> 48000 m / 48 min = 1000.00; equal exact speed -> ring asc."
+  ],
+  "events": [
+    {
+      "type": "race",
+      "race_id": "R-norace",
+      "release_at": "2026-06-01T06:00:00Z",
+      "entries": [
+        { "ring": "UA-26-0291", "loft_id": "loft-A" },
+        { "ring": "UA-26-0292", "loft_id": "loft-B" }
+      ],
+      "distances_m": { "loft-A": 60000, "loft-B": 48000 }
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 1,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 2,
+      "race_id": "R-norace",
+      "ring": "UA-26-0291",
+      "clock": "2000-01-01T00:05:00Z"
+    },
+    {
+      "type": "power_on",
+      "timer_id": "loft-A",
+      "seq": 3,
+      "clock": "2000-01-01T00:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 4,
+      "race_id": null,
+      "ring": "NE-29",
+      "clock": "2000-01-01T00:10:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-A",
+      "seq": 5,
+      "race_id": "R-norace",
+      "ring": "UA-26-0291",
+      "clock": "2000-01-01T01:20:00Z"
+    },
+    {
+      "type": "clock_check",
+      "timer_id": "loft-A",
+      "seq": 6,
+      "clock": "2000-01-01T02:20:00Z",
+      "true_time": "2026-06-01T08:00:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 1,
+      "race_id": "",
+      "ring": "NE-29b",
+      "clock": "2026-06-01T06:30:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 2,
+      "ring": "NE-29c",
+      "clock": "2026-06-01T06:40:00Z"
+    },
+    {
+      "type": "arrival",
+      "timer_id": "loft-B",
+      "seq": 3,
+      "race_id": "R-norace",
+      "ring": "UA-26-0292",
+      "clock": "2026-06-01T06:48:00Z"
+    }
+  ],
+  "expected": {
+    "R-norace": [
+      { "ring": "UA-26-0291", "speed_m_per_min": 1000 },
+      { "ring": "UA-26-0292", "speed_m_per_min": 1000 }
+    ]
+  }
+}

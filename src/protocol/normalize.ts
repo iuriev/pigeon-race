@@ -1,4 +1,4 @@
-import type { EventDto } from './event.dto.js';
+import { isNoRaceId, type EventDto } from './event.dto.js';
 
 /** Wire-format event object (fixtures, simulator). */
 export type RawEvent = Record<string, unknown>;
@@ -15,7 +15,8 @@ export type NormalizedEvent =
       type: 'arrival';
       timerId: string;
       seq: number;
-      raceId: string;
+      /** null: the arrival carries no race (race_id null, "" or missing). */
+      raceId: string | null;
       ring: string;
       clock: number;
     }
@@ -29,10 +30,12 @@ export type NormalizedEvent =
     }
   | { type: 'ring_replaced'; oldRing: string; newRing: string };
 
-/** ISO 8601 -> epoch ms (UTC). No zone = UTC; sub-ms digits truncated. */
+/** ISO 8601 / RFC 3339 -> epoch ms (UTC). No zone = UTC; sub-ms digits truncated; `T` or a space. */
 export function parseInstant(s: string): number {
   // t/z designators are case-insensitive (RFC 3339); canonicalize before Date.parse.
   let v = s.trim().replace(',', '.').toUpperCase();
+  // RFC 3339 allows one space instead of `T` between date and time.
+  v = v.replace(/^(\d{4}-\d{2}-\d{2}) (?=\d)/, '$1T');
   // keep at most 3 fractional digits (truncate, never round)
   v = v.replace(
     /\.(\d+)/,
@@ -64,7 +67,7 @@ export function normalizeEvent(dto: EventDto): NormalizedEvent {
         type: 'arrival',
         timerId: dto.timer_id,
         seq: dto.seq,
-        raceId: dto.race_id,
+        raceId: isNoRaceId(dto.race_id) ? null : dto.race_id,
         ring: dto.ring,
         clock: parseInstant(dto.clock),
       };

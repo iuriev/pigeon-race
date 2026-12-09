@@ -15,7 +15,7 @@ describe('simulator state across runs', () => {
 
     const seqsOf = (base: number) =>
       generateRace(createRng(1), 'x', 1, t0, base)
-        .events.filter((e) => e.timer_id === 'loft-01')
+        .events.filter((e) => e.timer_id === 'sim-loft-01')
         .map((e) => Number(e.seq));
     const a = seqsOf(lastBaseA);
     const b = seqsOf(raceSeqBase(startB, 1));

@@ -253,12 +253,17 @@ export const openApiDocument: OpenAPIObject = {
           {
             type: 'object',
             title: 'arrival',
-            required: ['type', 'timer_id', 'seq', 'race_id', 'ring', 'clock'],
+            required: ['type', 'timer_id', 'seq', 'ring', 'clock'],
             properties: {
               type: { type: 'string', enum: ['arrival'] },
               timer_id: str,
               seq,
-              race_id: str,
+              race_id: {
+                ...str,
+                nullable: true,
+                description:
+                  'Optional: null, "" or missing = a bird not entered in any race (never a finish).',
+              },
               ring: str,
               clock: iso,
             },

@@ -28,7 +28,7 @@ describe('createSender', () => {
     });
     await send({
       type: 'power_on',
-      timer_id: 'loft-01',
+      timer_id: 'sim-loft-01',
       seq: 1,
       clock: '2000-01-01T00:00:00Z',
     });
@@ -36,7 +36,7 @@ describe('createSender', () => {
     expect(delays).toEqual([1000, 2000, 3000]);
     expect(JSON.parse(String(calls[0].body))).toEqual({
       type: 'power_on',
-      timer_id: 'loft-01',
+      timer_id: 'sim-loft-01',
       seq: 1,
       clock: '2000-01-01T00:00:00Z',
     });

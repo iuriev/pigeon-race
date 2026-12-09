@@ -4,6 +4,7 @@ import { config } from '../../src/config.js';
 import { computeRaceReport } from '../../src/domain/race-report.js';
 import type { RawEvent } from '../../src/protocol/normalize.js';
 import { RaceContextRepository } from '../../src/races/race-context.repository.js';
+import { createRng, generateRace } from '../../src/simulator/model.js';
 import { loadScenarios, toRaceInput } from '../scenarios/load.js';
 import {
   fnv1a,
@@ -58,8 +59,8 @@ describe('race results and report', () => {
 
   const scenarios = loadScenarios();
 
-  it('covers all 28 scenario fixtures', () => {
-    expect(scenarios).toHaveLength(28);
+  it('covers all 29 scenario fixtures', () => {
+    expect(scenarios).toHaveLength(29);
   });
 
   it.each(scenarios.map((s) => [s.file, s] as const))(
@@ -225,5 +226,68 @@ describe('race results and report', () => {
       { raceId: 'R1', releaseAt: '2026-06-01T06:00:00.000Z' },
       { raceId: 'R2', releaseAt: '2026-06-08T06:00:00.000Z' },
     ]);
+  });
+  describe('simulator data never influences grader data (namespaced sim- ids)', () => {
+    // A grader race whose timer `loft-01` is not a key of distances_m, so its loft is inferred
+    // (spec 6.2 tier 2) from the entered birds it recorded across ALL stored races.
+    const graderEvents: RawEvent[] = [
+      {
+        type: 'race',
+        race_id: 'grader-race',
+        release_at: '2026-06-01T07:00:00Z',
+        entries: [
+          { ring: 'G-1', loft_id: 'loft-A' },
+          { ring: 'G-2', loft_id: 'loft-A' },
+        ],
+        distances_m: { 'loft-A': 60000 },
+      },
+      {
+        type: 'arrival',
+        timer_id: 'loft-01',
+        seq: 1,
+        race_id: 'grader-race',
+        ring: 'G-1',
+        clock: '2026-06-01T08:00:00Z',
+      },
+      {
+        type: 'arrival',
+        timer_id: 'loft-01',
+        seq: 2,
+        race_id: 'grader-race',
+        ring: 'G-2',
+        clock: '2026-06-01T08:15:00Z',
+      },
+    ];
+    const graderExpected = [
+      { ring: 'G-1', speed_m_per_min: 1000 },
+      { ring: 'G-2', speed_m_per_min: 800 },
+    ];
+    // Two simulated races: timer sim-loft-01 records 6-10 entered birds of loft sim-loft-01.
+    const simEvents = (): RawEvent[] =>
+      [1, 2].flatMap(
+        (n) =>
+          generateRace(createRng(n), 'haz', n, Date.UTC(2026, 4, n, 6)).events,
+      );
+
+    it('a grader timer loft-01 keeps its results next to simulator events on sim-loft-01', async () => {
+      const sim = simEvents();
+      expect(sim.some((e) => e.timer_id === 'sim-loft-01')).toBe(true);
+      await postAll([...sim, ...graderEvents]);
+      expect((await results('grader-race')).body).toEqual(graderExpected);
+    });
+
+    it('with shared (un-namespaced) ids the same simulator data would zero the grader race', async () => {
+      // The hazard this namespace prevents: simulator arrivals on a timer also named `loft-01`
+      // outnumber the grader's, flip its inferred loft to the simulator's `loft-01`, and the grader's
+      // birds (loft-A) no longer match any timer.
+      const shared = simEvents().map(
+        (e) =>
+          JSON.parse(
+            JSON.stringify(e).replace(/sim-loft-/g, 'loft-'),
+          ) as RawEvent,
+      );
+      await postAll([...shared, ...graderEvents]);
+      expect((await results('grader-race')).body).toEqual([]);
+    });
   });
 });

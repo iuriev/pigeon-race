@@ -40,7 +40,7 @@ Always pass `--build` to `docker compose run … test`. Without it Compose reuse
 
 ## API
 
-Ids in the examples are `demo-…`, so they do not mix with the simulator's `loft-01..06`. Paste the command blocks in order; each is followed by the output it printed on a fresh database. The blocks work in bash and zsh.
+Ids in the examples are `demo-…`, so they do not mix with the simulator's `sim-loft-01..06`. Paste the command blocks in order; each is followed by the output it printed on a fresh database. The blocks work in bash and zsh.
 
 ### `POST /events`
 

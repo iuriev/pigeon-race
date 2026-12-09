@@ -4,8 +4,8 @@
 #   2. wait until the simulator has at least one complete race (ground truth in the simout volume);
 #   3. `verify` container: every scenario fixture over HTTP (shuffled, re-sent, prefixed ids)
 #      + every complete simulated race vs its expected results;
-#   4. clock integrity: the tampered timer (loft-04..06) is `suspicious` with
-#      `check_deviation_before_outage`; the honest outage timers (loft-01..03) are not suspicious.
+#   4. clock integrity: the tampered timer (sim-loft-04..06) is `suspicious` with
+#      `check_deviation_before_outage`; the honest outage timers (sim-loft-01..03) are not suspicious.
 # Safe to run repeatedly against a persistent database. Host port: APP_PORT (default 8080).
 # Host prerequisites: docker (with compose v2) and bash. Every HTTP call and JSON parse runs in a
 # container (`simulator` / `verify`), so the host needs no curl, node or git.

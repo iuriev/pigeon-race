@@ -15,7 +15,7 @@ const EXPECTED = [{ ring: 'UA-1', speed_m_per_min: 1000 }];
 const events = (n: number): RawEvent[] =>
   Array.from({ length: n }, (_, i) => ({
     type: 'power_on',
-    timer_id: 'loft-01',
+    timer_id: 'sim-loft-01',
     seq: i,
     clock: '2000-01-01T00:00:00Z',
   }));

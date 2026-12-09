@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inferTimerLofts, timerLoftFor } from './lofts.js';
+import { inferTimerLofts, timerLoftFor, uniqueArrivals } from './lofts.js';
 import { buildRingIndex } from './rings.js';
 import type { RaceDef, TimerEvent } from './types.js';
 
@@ -18,7 +18,7 @@ const race = (
 const arr = (
   timerId: string,
   seq: number,
-  raceId: string,
+  raceId: string | null,
   ring: string,
 ): Arrival => ({
   type: 'arrival',
@@ -40,6 +40,25 @@ const R2 = race('R2', [
 const noReps = buildRingIndex([]);
 
 describe('inferTimerLofts', () => {
+  it('gives a timer with only race-less arrivals a key but no loft; race-less arrivals never count', () => {
+    const out = inferTimerLofts(
+      [R1],
+      [
+        arr('T0', 1, null, 'b1'),
+        arr('T1', 1, 'R1', 'a1'),
+        arr('T1', 2, null, 'b1'),
+        arr('T1', 3, null, 'b1'),
+      ],
+      noReps,
+    );
+    expect(out).toEqual(
+      new Map([
+        ['T0', null],
+        ['T1', 'A'],
+      ]),
+    );
+  });
+
   it('picks the unique most frequent loft across all races', () => {
     const m = inferTimerLofts(
       [R1, R2],
@@ -250,5 +269,14 @@ describe('timerLoftFor', () => {
       loftId: null,
       tier: 'unknown',
     });
+  });
+});
+
+describe('uniqueArrivals', () => {
+  it('keeps one arrival per (timer, seq); a race-less one sorts first, whatever the input order', () => {
+    const a = arr('T1', 1, null, 'x');
+    const b = arr('T1', 1, 'R1', 'x');
+    expect(uniqueArrivals([a, b])).toEqual([a]);
+    expect(uniqueArrivals([b, a])).toEqual([a]);
   });
 });

@@ -9,6 +9,7 @@ import {
   Matches,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
   registerDecorator,
   type ValidationOptions,
@@ -43,9 +44,10 @@ const toDistances = ({ value }: { value: unknown }): unknown => {
 const toUpperTimestamp = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.toUpperCase() : value;
 
-// Date and time are both required; zone (Z or +hh[:]mm) is optional (no zone = UTC).
+// Date and time are both required, separated by `T` or one space (RFC 3339 allows the space);
+// zone (Z or +hh[:]mm) is optional (no zone = UTC).
 const TIMESTAMP_RE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}([.,]\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)?$/;
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}([.,]\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)?$/;
 
 function IsRecordOfNumbers(options?: ValidationOptions): PropertyDecorator {
   return (target, propertyKey) =>
@@ -139,11 +141,17 @@ export class RaceEventDto {
   distances_m!: Record<string, number>;
 }
 
+/** Spec 5.1: an arrival's race_id may be null, "" or missing (a bird not entered in any race). */
+export const isNoRaceId = (v: unknown): v is null | undefined | '' =>
+  v === null || v === undefined || v === '';
+
 export class ArrivalEventDto {
   type!: 'arrival';
   @Id() timer_id!: string;
   @Seq() seq!: number;
-  @Id() race_id!: string;
+  @ValidateIf((o: { race_id?: unknown }) => !isNoRaceId(o.race_id))
+  @Id()
+  race_id?: string | null;
   @Id() ring!: string;
   @Timestamp() clock!: string;
 }

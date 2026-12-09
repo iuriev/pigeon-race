@@ -42,6 +42,7 @@ describe('scenario fixtures', () => {
       '26-simultaneous-races-per-race-loft',
       '27-timer-named-other-race-loft',
       '28-ids-verbatim',
+      '29-arrival-without-race-bounds',
     ]);
   });
 
