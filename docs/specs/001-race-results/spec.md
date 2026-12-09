@@ -264,6 +264,10 @@ integrity findings: before the first outage we keep offset 0 exactly as the brie
 the clock was touched at *some* point but not that it was wrong during the race. The
 club decides; the evidence is in the integrity report. Also listed per race:
 `GET /races/{race_id}/report` marks finishes recorded by suspicious timers.
+Unknown timer (no `power_on`, `clock_check` or `arrival` with that `timer_id`) → `404`
+`{"message":"timer not found"}`. `GET /timers` → `[{timerId, verdict}]` sorted by `timerId`.
+In the report each `finish` carries `timerSuspicious: boolean`. Findings are sorted by
+`seq`, then `code`; the verdict is `suspicious` iff there is at least one finding.
 
 ## 8. Timer simulator
 
