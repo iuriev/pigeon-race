@@ -1,8 +1,14 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { deliver } from './chaos.js';
 import { SEQ_BLOCK, createRng, generateRace } from './model.js';
-import type { ExpectedResult } from './oracle.js';
+import {
+  finishRace,
+  recoverInterrupted,
+  writeAtomic,
+  writeOutbox,
+  writeResult,
+} from './outbox.js';
 import { createSender, sleep } from './sender.js';
 import {
   parseSimEnv,
@@ -21,24 +27,6 @@ try {
 } catch (err) {
   console.error(`[sim] invalid configuration: ${(err as Error).message}`);
   process.exit(1);
-}
-
-async function writeAtomic(path: string, content: string): Promise<void> {
-  const tmp = `${path}.tmp`;
-  await writeFile(tmp, content);
-  await rename(tmp, path);
-}
-
-async function writeExpected(
-  raceId: string,
-  expected: ExpectedResult[],
-  complete: boolean,
-): Promise<void> {
-  const file = join(env.outDir, `${raceId}.json`);
-  await writeAtomic(
-    file,
-    `${JSON.stringify({ raceId, expected, complete }, null, 2)}\n`,
-  );
 }
 
 /**
@@ -69,6 +57,8 @@ async function main(): Promise<void> {
   const raceIntervalMs = env.raceIntervalS * 1000;
 
   await mkdir(env.outDir, { recursive: true });
+  // Interrupted races of earlier runs first: every event is delivered until acknowledged.
+  await recoverInterrupted(env.outDir, send);
   const state = await loadState();
   let releaseAt = firstRelease(state, startMs);
   const seqStart = runSeqStart(state, startMs);
@@ -86,7 +76,17 @@ async function main(): Promise<void> {
       nextSeq: seqBase + SEQ_BLOCK,
     };
     await writeAtomic(STATE_FILE(), JSON.stringify(next));
-    await writeExpected(race.raceId, race.expected, false);
+    // durable outbox before any event is sent: a restart re-delivers the whole race
+    await writeOutbox(env.outDir, {
+      raceId: race.raceId,
+      expected: race.expected,
+      events: race.events,
+    });
+    await writeResult(env.outDir, {
+      raceId: race.raceId,
+      expected: race.expected,
+      complete: false,
+    });
 
     const batches = deliver(race.events, rng, { raceLate: raceNo % 3 === 2 });
     const sent = batches.reduce((n, b) => n + b.length, 0);
@@ -99,7 +99,7 @@ async function main(): Promise<void> {
       await Promise.all(batch.map(send));
       await sleep(pause);
     }
-    await writeExpected(race.raceId, race.expected, true);
+    await finishRace(env.outDir, race.raceId, race.expected);
     console.log(
       `[sim] ${race.raceId}: all events acknowledged, expected results complete`,
     );

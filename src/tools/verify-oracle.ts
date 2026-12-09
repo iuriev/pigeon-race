@@ -1,7 +1,7 @@
 /**
  * Simulator oracle check: for every `/simout/<raceId>.json` with `complete: true`,
  * `GET /races/{raceId}/results` must deep-equal its `expected`. Prints a table; exit 1 on any
- * mismatch or when no complete race exists yet. `.sim-state` and `*.tmp` files are ignored.
+ * mismatch or when no complete race exists yet. Dot-files (`.sim-state`, `.outbox-*`) and `*.tmp` are ignored.
  *
  * Run: `docker compose run --rm --build verify` (or `APP_URL=... SIM_OUT_DIR=... npx tsx src/tools/verify-oracle.ts`).
  */
@@ -23,7 +23,7 @@ interface SimFile {
 
 async function main(): Promise<void> {
   const files = readdirSync(OUT_DIR)
-    .filter((f) => f.endsWith('.json'))
+    .filter((f) => f.endsWith('.json') && !f.startsWith('.')) // skips .outbox-*.json
     .sort();
   const sims = files.map(
     (f) => JSON.parse(readFileSync(join(OUT_DIR, f), 'utf8')) as SimFile,
@@ -44,6 +44,9 @@ async function main(): Promise<void> {
   for (const sim of complete) {
     const res = await fetch(
       `${APP_URL}/races/${encodeURIComponent(sim.raceId)}/results`,
+      {
+        signal: AbortSignal.timeout(10_000),
+      },
     );
     const body: unknown = await res.json().catch(() => undefined);
     let ok = true;

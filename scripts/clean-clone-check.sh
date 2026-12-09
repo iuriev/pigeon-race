@@ -5,7 +5,13 @@
 #   2. remembers one complete simulated race with finishers;
 #   3. `docker compose down` + `up -d` and checks that race's results are still served, unchanged;
 #   4. always cleans up (`down -v`, built images, temp dir) on exit.
+# Host prerequisites: docker (with compose v2), curl, node, git.
 set -euo pipefail
+
+for tool in docker curl node git; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: required tool '$tool' is not installed or not on PATH" >&2; exit 1; }
+done
+docker compose version >/dev/null 2>&1 || { echo "FAIL: 'docker compose' (v2) is not available" >&2; exit 1; }
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 HEALTH_TIMEOUT_S="${HEALTH_TIMEOUT_S:-180}"
@@ -54,7 +60,7 @@ scripts/verify.sh
 step "Remembering a complete simulated race with finishers"
 docker compose exec -T simulator node -e '
   const fs = require("fs");
-  const done = fs.readdirSync("/simout").filter((f) => f.endsWith(".json")).sort()
+  const done = fs.readdirSync("/simout").filter((f) => f.endsWith(".json") && !f.startsWith(".")).sort()
     .map((f) => JSON.parse(fs.readFileSync("/simout/" + f, "utf8")))
     .filter((s) => s.complete === true && s.expected.length > 0);
   if (done.length === 0) process.exit(1);

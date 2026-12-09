@@ -62,6 +62,7 @@ async function post(event: RawEvent): Promise<string> {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(event),
+    signal: AbortSignal.timeout(10_000),
   });
   const text = await res.text();
   let status: unknown;
@@ -92,6 +93,9 @@ async function runFixture(fx: Fixture, runId: string): Promise<string[]> {
   for (const [raceId, want] of Object.entries(expected)) {
     const res = await fetch(
       `${APP_URL}/races/${encodeURIComponent(raceId)}/results`,
+      {
+        signal: AbortSignal.timeout(10_000),
+      },
     );
     const body: unknown = await res.json().catch(() => undefined);
     try {
