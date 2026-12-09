@@ -7,6 +7,7 @@ import {
   IsNotEmpty,
   IsString,
   Matches,
+  Max,
   Min,
   ValidateNested,
   registerDecorator,
@@ -51,6 +52,10 @@ function Id(): PropertyDecorator {
     Transform(toStringId)(target, key);
     IsString()(target, key);
     IsNotEmpty()(target, key);
+    Matches(/\S/, { message: (a) => `${a?.property} must not be blank` })(
+      target,
+      key,
+    );
   };
 }
 
@@ -61,6 +66,27 @@ function Timestamp(): PropertyDecorator {
       message: (args) =>
         `${args?.property} must be an ISO 8601 date-time (Z, offset, or none = UTC)`,
     })(target, key);
+    registerDecorator({
+      name: 'isRealCalendarDate',
+      target: target.constructor,
+      propertyName: key as string,
+      validator: {
+        validate: (v: unknown) => {
+          if (typeof v !== 'string') return false;
+          const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+          if (!m) return false;
+          const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+          const dt = new Date(Date.UTC(y, mo - 1, d));
+          dt.setUTCFullYear(y);
+          return (
+            dt.getUTCFullYear() === y &&
+            dt.getUTCMonth() === mo - 1 &&
+            dt.getUTCDate() === d
+          );
+        },
+        defaultMessage: (a) => `${a?.property} must be a real calendar date`,
+      },
+    });
   };
 }
 
@@ -69,6 +95,7 @@ function Seq(): PropertyDecorator {
     Transform(toSeq)(target, key);
     IsInt()(target, key);
     Min(0)(target, key);
+    Max(Number.MAX_SAFE_INTEGER)(target, key);
   };
 }
 

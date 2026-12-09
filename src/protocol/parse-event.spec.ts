@@ -60,6 +60,17 @@ describe('parseEvent', () => {
     ).toBe(true);
   });
 
+  it('accepts leap day, max safe seq, and keeps ids verbatim', () => {
+    expect(parseEvent({ ...arrival, clock: '2028-02-29T07:00:00Z' }).ok).toBe(
+      true,
+    );
+    const r = parseEvent({ ...arrival, seq: 9007199254740991, ring: ' A ' });
+    expect(r.ok && r.event.type === 'arrival' && r.event.ring).toBe(' A ');
+    expect(r.ok && r.event.type === 'arrival' && r.event.seq).toBe(
+      9007199254740991,
+    );
+  });
+
   it('ignores unknown extra keys', () => {
     expect(parseEvent({ ...arrival, extra: 1 }).ok).toBe(true);
   });
@@ -85,6 +96,15 @@ describe('parseEvent', () => {
   });
 
   const bad: [string, unknown][] = [
+    ['date only', { ...arrival, clock: '2026-06-01' }],
+    ['feb 30', { ...arrival, clock: '2026-02-30T10:00:00Z' }],
+    ['feb 31', { ...arrival, clock: '2026-02-31T07:00:00Z' }],
+    ['apr 31', { ...arrival, clock: '2026-04-31T07:00:00Z' }],
+    ['feb 29 non-leap', { ...arrival, clock: '2026-02-29T07:00:00Z' }],
+    ['seq huge string', { ...arrival, seq: '99999999999999999999' }],
+    ['seq 1e21', { ...arrival, seq: 1e21 }],
+    ['seq 2^53+1', { ...arrival, seq: Number('9007199254740993') }],
+    ['blank ring', { ...arrival, ring: '  ' }],
     ['array', []],
     ['string', 'x'],
     ['null', null],
