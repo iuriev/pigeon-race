@@ -110,4 +110,37 @@ describe('buildTimerClocks', () => {
     expect(m.get('B')!.offsetFor(5)).toBe(1000);
     expect(events).toEqual(copy);
   });
+
+  it('counts a duplicated power_on seq as one segment', () => {
+    const c = buildTimerClocks([
+      powerOn('T', 10, 0),
+      powerOn('T', 10, 0),
+      check('T', 11, 100, 1100),
+    ]).get('T')!;
+    expect(c.segmentOf(11)).toBe(1);
+    expect(c.offsetFor(11)).toBe(1000);
+  });
+
+  it('puts a clock_check with the same seq as a power_on into the new segment', () => {
+    const c = buildTimerClocks([
+      check('T', 5, 100, 9100),
+      powerOn('T', 5, 0),
+    ]).get('T')!;
+    expect(c.segmentOf(5)).toBe(1);
+    expect(c.offsetFor(6)).toBe(9000);
+    expect(c.offsetFor(4)).toBe(0);
+  });
+
+  it('handles out-of-order power_ons and seqs below the first one', () => {
+    const c = buildTimerClocks([
+      powerOn('T', 30, 0),
+      powerOn('T', 10, 0),
+      arrival('T', 3, 7),
+    ]).get('T')!;
+    expect(c.segmentOf(3)).toBe(0);
+    expect(c.segmentOf(10)).toBe(1);
+    expect(c.segmentOf(29)).toBe(1);
+    expect(c.segmentOf(30)).toBe(2);
+    expect(c.trueTime(3, 7)).toBe(7);
+  });
 });

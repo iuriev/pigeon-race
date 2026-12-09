@@ -17,8 +17,7 @@ interface Check {
 
 function buildClock(timerId: string, events: TimerEvent[]): TimerClock {
   const sorted = [...events].sort((a, b) => a.seq - b.seq);
-  const powerOns: number[] = [];
-  for (const e of sorted) if (e.type === 'power_on') powerOns.push(e.seq);
+  const powerOns = [...new Set(sorted.filter((e) => e.type === 'power_on').map((e) => e.seq))];
 
   const segmentOf = (seq: number): number => {
     let lo = 0;

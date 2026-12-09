@@ -32,4 +32,19 @@ describe('buildRingIndex', () => {
     buildRingIndex(reps);
     expect(reps).toEqual(copy);
   });
+
+  it('is permutation-independent with cycles and self-loops', () => {
+    const base = [
+      { oldRing: 'A', newRing: 'B' },
+      { oldRing: 'B', newRing: 'A' },
+      { oldRing: 'C', newRing: 'C' },
+      { oldRing: 'B', newRing: 'D' },
+    ];
+    const perms = (a: typeof base): (typeof base)[] =>
+      a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
+    for (const p of perms(base)) {
+      const idx = buildRingIndex(p);
+      expect(['A', 'B', 'C', 'D'].map((r) => idx.birdOf(r))).toEqual(['A', 'A', 'C', 'A']);
+    }
+  });
 });
