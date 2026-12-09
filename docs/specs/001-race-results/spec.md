@@ -140,7 +140,8 @@ Semantic issues (→ still `2xx`, handled at compute time):
   only birds from `entries` that finished with a determinable time; `ring` exactly as in
   `entries`; sorted by exact (unrounded) speed desc, exact ties by `ring` asc — the brief
   says "from the fastest", so birds whose speeds round to the same value keep their true
-  order; speed rounded to 2 decimals half-up only for output (decimal-safe rounding, not
+  order (an exact tie means equal to 15 significant digits, so floating-point noise from
+  decimal distances does not decide order); speed rounded to 2 decimals half-up only for output (decimal-safe rounding, not
   `toFixed`). No other fields.
 - Results reflect all events received so far; they change as late events arrive
   (eventual correctness — ADR-0002).
