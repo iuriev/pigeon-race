@@ -2,7 +2,7 @@ import { buildTimerClocks, type TimerClock } from './clock.js';
 import { cmp } from './compare.js';
 import { inferTimerLofts, timerLoftFor, uniqueArrivals, type Arrival, type LoftTier } from './lofts.js';
 import { buildRingIndex } from './rings.js';
-import { roundHalfUp2 } from './rounding.js';
+import { denoise, roundHalfUp2 } from './rounding.js';
 import type { RaceDef, RingReplacement, TimerEvent } from './types.js';
 
 export type EntryStatus = 'finished' | 'pending_clock_check' | 'not_arrived' | 'ambiguous' | 'invalid_entry';
@@ -233,14 +233,14 @@ const isFinished = (e: EntryReport): e is FinishedEntry =>
   e.finish !== null;
 
 /**
- * Spec §5.2: finished entries only, sorted by exact (unrounded) speed desc, exact ties by ring asc
+ * Spec §5.2: finished entries only, sorted by exact (unrounded, 15 significant digits) speed desc, exact ties by ring asc
  * (plain code-unit comparison); the speed is rounded only for output. The exact speed is recomputed
  * from the entry's distance and finish, so it never leaves this function.
  */
 export function toResults(report: RaceReport): { ring: string; speed_m_per_min: number }[] {
   return report.entries
     .filter(isFinished)
-    .map((e) => ({ e, exact: exactSpeed(e.distanceM, e.finish.trueTime - report.releaseAt) }))
+    .map((e) => ({ e, exact: denoise(exactSpeed(e.distanceM, e.finish.trueTime - report.releaseAt)) }))
     .sort((a, b) => b.exact - a.exact || cmp(a.e.ring, b.e.ring))
     .map(({ e }) => ({ ring: e.ring, speed_m_per_min: e.speedMPerMin }));
 }

@@ -369,6 +369,17 @@ describe('computeRaceReport / toResults', () => {
     ]);
   });
 
+  it('treats speeds equal to 15 significant digits as a tie and orders them by ring', () => {
+    // a: 279328.92 m / 156 min = 1790.57 exactly; b: 256051.51 m / 143 min = 1790.57 exactly.
+    // In floating point the two quotients differ in the last bits; that noise must not decide the order.
+    const r = race([['a', 'A'], ['b', 'B']], { A: 279328.92, B: 256051.51 });
+    const rep = report(r, [arrival('A', 1, 'a', RELEASE + 156 * 60000), arrival('B', 1, 'b', RELEASE + 143 * 60000)]);
+    expect(toResults(rep)).toEqual([
+      { ring: 'a', speed_m_per_min: 1790.57 },
+      { ring: 'b', speed_m_per_min: 1790.57 },
+    ]);
+  });
+
   it('takes the earliest finish across eligible timers, ties by timer id', () => {
     const r = race([['a', 'A']]);
     const rep = report(r, [
