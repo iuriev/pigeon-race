@@ -4,7 +4,7 @@ Format: Context → Decision → Alternatives → Consequences. Status of all: *
 
 | # | Decision |
 |---|---|
-| [0001](0001-stack.md) | NestJS + TypeScript, PostgreSQL, Drizzle, zod, Jest |
+| [0001](0001-stack.md) | NestJS + class-validator + TypeORM, PostgreSQL, Vitest |
 | [0002](0002-event-store-compute-on-read.md) | Store raw events, compute results on read |
 | [0003](0003-timer-loft-mapping.md) | Timer → loft mapping: explicit / inferred / unknown, never fatal |
 | [0004](0004-clock-correction.md) | Clock correction by seq segments; unknown offset → bird pending |

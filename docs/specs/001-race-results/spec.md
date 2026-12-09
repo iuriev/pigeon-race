@@ -49,10 +49,10 @@ Anti-goals (would be a failure even if it "works")
 |---|---|---|
 | Language / framework | TypeScript, NestJS | Author's daily stack; DI and modules keep HTTP, persistence and domain apart |
 | Database | PostgreSQL 16 (official image, multi-arch) | Unique constraints give idempotency for free; `jsonb` for raw payloads |
-| DB access | Drizzle ORM + drizzle-kit migrations | SQL-first, pure JS (no native engine → no arm64 risk) |
-| Validation | zod (discriminated union on `type`) via a Nest pipe | One schema = runtime validation + TS types, shared with simulator |
-| Tests | Jest (Nest default); integration tests against real Postgres | |
-| Runtime image | `node:22-alpine` (multi-arch) | |
+| DB access | TypeORM 1.x (`@nestjs/typeorm`), committed migrations run on start | Team's daily ORM; pure JS (`pg`) → no arm64 risk |
+| Validation | class-validator + class-transformer; custom pipe dispatches on `type` to the event's DTO class | Standard Nest approach used at work |
+| Tests | Vitest (Nest 12 default for ESM projects); integration tests against real Postgres | Nest 12 is ESM-only; Jest needs extra ESM workarounds |
+| Runtime image | `node:24-alpine` (Node 24 LTS, multi-arch) | Nest 12 needs `require(esm)`-capable Node |
 
 Details in ADR-0001.
 
@@ -61,7 +61,7 @@ Details in ADR-0001.
 **Store raw events, compute results on read** (ADR-0002).
 
 ```
-timers/simulator ──POST /events──► EventsController ─► zod validation
+timers/simulator ──POST /events──► EventsController ─► EventValidationPipe (class-validator)
                                         │
                                         ▼
                                  EventStore (Postgres, idempotent insert)
@@ -75,9 +75,9 @@ GET /races/:id/results ─► ResultsService: load race + relevant events
 - `src/domain/` — pure functions, no Nest, no DB. All tricky logic lives here and is
   unit-tested with table-driven scenarios.
 - `src/api/` — Nest modules: events (ingest), races (results), timers (integrity).
-- `src/db/` — Drizzle schema, migrations (run automatically on app start).
+- `src/db/` — TypeORM entities, data source, migrations (run automatically on app start).
 - `src/simulator/` — separate entrypoint, same image, own compose service.
-- `src/protocol/` — zod schemas + types shared by API and simulator.
+- `src/protocol/` — event DTO classes (class-validator) + normalization, shared by API and simulator.
 
 Alternatives considered: materialized projection updated on write (B); A + cache
 invalidated per race/timer (C). B makes every late event a re-projection problem —
@@ -95,7 +95,7 @@ One JSON event per request. Types: `race`, `arrival`, `power_on`, `clock_check`,
 | New valid event | `201 {"status":"accepted"}` |
 | Exact duplicate (same idempotency key, same normalized payload) | `200 {"status":"duplicate"}` |
 | Same idempotency key, different payload | `200 {"status":"conflict_ignored"}` — first version is kept, conflict logged and stored for the report |
-| Syntactically unusable: malformed JSON, unknown `type`, required field missing or wrong type, unparseable timestamp | `400` with zod error details |
+| Syntactically unusable: malformed JSON, unknown `type`, required field missing or wrong type, unparseable timestamp | `400` with validation error details |
 
 **Principle (ADR-0006):** senders retry on any non-2xx, possibly forever, so a 4xx is
 reserved for payloads that can *never* become valid. Anything we can store, we store
@@ -235,8 +235,6 @@ promise contiguous seq. Documented in ADR-0004.
 - **Inconsistent checks**: two `clock_check`s in the same segment imply different
   offsets beyond tolerance — the clock was adjusted between them.
 - **Clock went backwards**: within a segment, `clock` decreases as `seq` increases.
-- **Arrival before release** for a raced bird by corrected time but with a raw clock
-  after release (informational).
 
 Tolerance: 2 s, configurable (`CLOCK_TOLERANCE_MS`). Results are **not** altered by
 integrity findings: before the first outage we keep offset 0 exactly as the brief states
@@ -276,7 +274,7 @@ tampered timer.
 
 | Layer | What | How it runs |
 |---|---|---|
-| Unit | domain: segments, offsets, ring components, arrival selection, rounding, integrity | `docker compose run --rm test` (Jest) |
+| Unit | domain: segments, offsets, ring components, arrival selection, rounding, integrity | `docker compose run --rm test` (Vitest) |
 | Integration | ingest idempotency/conflict codes, persistence, results end-to-end through Nest + real Postgres | same, against compose `db` |
 | Protocol conformance | black-box HTTP scenarios replaying each brief "fact" in hostile order | `scripts/verify.sh` against running stack |
 | Oracle | simulator ground truth vs `GET /results` | `scripts/verify.sh` |
@@ -303,5 +301,5 @@ README (what / run / test / decisions / AI usage / what's missing), `docker-comp
 
 ## 13. Left to the builder
 
-File/module naming inside the layout above, exact zod error format, log format,
+File/module naming inside the layout above, exact validation error format, log format,
 simulator's generation parameters, index details, report JSON shape.
