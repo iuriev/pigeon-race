@@ -288,6 +288,10 @@ tampered timer.
 - Restart-safe: data persists across `down`/`up`, so every run uses a fresh run id in
   `race_id`s and continues timer `seq` from a monotonic base (e.g. derived from run start
   time). A restart therefore never produces idempotency conflicts with earlier runs.
+- Timers persist across races and runs, so clock state must not leak between races:
+  `loft-01..03` get a `power_on` + honest `clock_check` at the start of every race (plus the
+  mid-race outage); `loft-04..06` never lose power and host the tamper (+7 min, then a
+  `clock_check` in segment 0, then the clock is set right again before the next race).
 - Writes the **ground-truth expected results** (computed from its own generation model,
   not from the app's domain code) to a shared volume / logs, so
   `scripts/verify.sh` can compare app results to an independent oracle.
