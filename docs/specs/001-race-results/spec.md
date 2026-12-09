@@ -121,6 +121,13 @@ Validation rules (structural → `400`):
 - `seq`: non-negative safe integer (≤ 2^53−1; larger values cannot be compared exactly → `400`).
   Ids must not be blank (whitespace-only → `400`); otherwise ids are opaque and kept verbatim. Strings for ids/rings (non-empty). `entries` an array of
   `{ring, loft_id}`, `distances_m` an object of numbers.
+- Leniency (ADR-0006: a 4xx must mean "can never become valid"):
+  - `POST /events` parses the body as JSON whatever the `Content-Type` (a plain
+    `curl -d` sends `application/x-www-form-urlencoded`); a body that is not JSON → `400`.
+  - Timestamp designators are case-insensitive (`t`/`z` as in RFC 3339).
+  - Scalar coercion: a numeric string for `seq` or a `distances_m` value is read as the
+    number; a number given for an id/ring is read as its decimal string. Coerced and
+    native forms normalize identically, so a resend in the other form is a `duplicate`.
 
 Semantic issues (→ still `2xx`, handled at compute time):
 - Race entry whose `loft_id` has no positive distance → that entry is `invalid_entry`,
