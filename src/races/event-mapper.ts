@@ -54,6 +54,12 @@ export function toRaceInput(
       case 'ring_replaced':
         ringReplacements.push({ oldRing: e.oldRing, newRing: e.newRing });
         break;
+      default: {
+        const unexpected: never = e;
+        throw new Error(
+          `unexpected stored event type: ${JSON.stringify((unexpected as { type?: unknown }).type)}`,
+        );
+      }
     }
   }
   const race = allRaces.find((r) => r.raceId === raceId);

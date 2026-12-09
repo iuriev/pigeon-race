@@ -128,4 +128,14 @@ describe('toRaceInput (stored payloads -> domain input)', () => {
     expect(toRaceInput([race], 'R 1/x ')?.race.raceId).toBe('R 1/x ');
     expect(toRaceInput([race], 'R 1/x')).toBeNull();
   });
+
+  it('throws on a stored payload of an unknown type instead of dropping it', () => {
+    const bogus = {
+      type: 'teleport',
+      raceId: 'R1',
+    } as unknown as NormalizedEvent;
+    expect(() => toRaceInput([bogus], 'R1')).toThrow(
+      'unexpected stored event type: "teleport"',
+    );
+  });
 });

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, type EntityManager } from 'typeorm';
 import { EventEntity } from '../db/event.entity.js';
 import type { RaceInput } from '../domain/race-report.js';
 import type { NormalizedEvent } from '../protocol/normalize.js';
@@ -17,8 +17,11 @@ const TIMER_TYPES = ['arrival', 'power_on', 'clock_check'];
 export class RaceContextRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  private async payloads(types: string[]): Promise<NormalizedEvent[]> {
-    const rows = await this.dataSource.getRepository(EventEntity).find({
+  private async payloads(
+    em: EntityManager,
+    types: string[],
+  ): Promise<NormalizedEvent[]> {
+    const rows = await em.getRepository(EventEntity).find({
       select: { id: true, payload: true },
       where: { type: In(types) },
       order: { id: 'ASC' },
@@ -26,22 +29,27 @@ export class RaceContextRepository {
     return rows.map((r) => r.payload);
   }
 
+  /**
+   * All reads share one REPEATABLE READ read-only snapshot, so a response never mixes two states of
+   * the store. Loads run sequentially: a transaction is bound to one connection.
+   */
   async load(raceId: string): Promise<RaceInput | null> {
-    const exists = await this.dataSource
-      .getRepository(EventEntity)
-      .existsBy({ type: 'race', raceId });
-    if (!exists) return null;
-    const [races, timerEvents, replacements] = await Promise.all([
-      this.payloads(['race']),
-      this.payloads(TIMER_TYPES),
-      this.payloads(['ring_replaced']),
-    ]);
-    return toRaceInput([...races, ...timerEvents, ...replacements], raceId);
+    return this.dataSource.transaction('REPEATABLE READ', async (em) => {
+      await em.query('SET TRANSACTION READ ONLY');
+      const exists = await em
+        .getRepository(EventEntity)
+        .existsBy({ type: 'race', raceId });
+      if (!exists) return null;
+      const races = await this.payloads(em, ['race']);
+      const timerEvents = await this.payloads(em, TIMER_TYPES);
+      const replacements = await this.payloads(em, ['ring_replaced']);
+      return toRaceInput([...races, ...timerEvents, ...replacements], raceId);
+    });
   }
 
   /** All received races (for the UI and reviewers), sorted by raceId. */
   async listRaces(): Promise<{ raceId: string; releaseAt: number }[]> {
-    const races = await this.payloads(['race']);
+    const races = await this.payloads(this.dataSource.manager, ['race']);
     return races
       .flatMap((e) =>
         e.type === 'race' ? [{ raceId: e.raceId, releaseAt: e.releaseAt }] : [],
