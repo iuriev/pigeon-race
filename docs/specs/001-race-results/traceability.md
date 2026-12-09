@@ -13,6 +13,7 @@ before a task is accepted.
 | M3 | Data persists across `docker compose down` + `up` | §9 | 1, 10 | `scripts/clean-clone-check.sh` (down/up step: a complete race seen before `down` returns non-empty results deep-equal to its `expected` after `up -d`) |
 | M4 | amd64 and arm64 | §3 (multi-arch images, no native addons) | 1 | official multi-arch images; build on Apple Silicon |
 | M5 | Local, free images, no cloud/keys/paid services | §3 | 1 | `docker-compose.yml` review |
+| U1 | (own decision) API docs and read-only page | §5 | 11 | `docs.int-spec.ts`: `/docs` HTML, `/docs-json` lists every path and the five event examples (each example is accepted by `POST /events`), `GET /` contains `<title>Pigeon Race</title>`; curl of `/` and `/docs` against the runtime image |
 
 ## Protocol
 
