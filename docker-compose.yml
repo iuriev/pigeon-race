@@ -30,6 +30,23 @@ services:
       timeout: 3s
       retries: 20
 
+  simulator:
+    build:
+      context: .
+      target: runtime
+    command: ["node", "dist/simulator/main.js"]
+    environment:
+      APP_URL: http://app:8080
+      SIM_SEED: "42"
+      SIM_RACE_INTERVAL_S: "60"
+      SIM_OUT_DIR: /simout
+    volumes:
+      - simout:/simout
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
   test:
     build:
       context: .
@@ -44,3 +61,4 @@ services:
 
 volumes:
   pgdata:
+  simout:

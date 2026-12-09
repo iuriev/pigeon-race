@@ -49,7 +49,7 @@ before a task is accepted.
 | # | Brief | Where |
 |---|---|---|
 | C1 | At least one dispute settled well | Clock cheating — spec §7, ADR-0007, Task 8: `src/domain/integrity.ts` (unit `src/domain/integrity.spec.ts`), `GET /timers/{timer_id}/integrity` and `GET /timers` (`test/integration/integrity.int-spec.ts`, incl. fixture `21` results unchanged), `timerSuspicious` in `/report` (`src/domain/race-report.spec.ts`) |
-| C2 | Simulator behaviour is ours to design | Spec §8, ADR-0008, Task 9 |
+| C2 | Simulator behaviour is ours to design | Spec §8, ADR-0008, Task 9: `src/simulator/` (`model.spec.ts`: an independent replay of the season's events reproduces the oracle's `expected`, also across two runs and with the tamper check removed; `oracle` half-up rounding incl. 1000.005 → 1000.01; `chaos.spec.ts`: every event delivered, ~15 % duplicates, late `race`, silent-timer burst; `sender.spec.ts`: retry/backoff) |
 | C3 | Work with AI agents; leave agent instructions, tests, verification scripts in repo | `CLAUDE.md`, `.claude/agents/`, `docs/ai-workflow.md`, `scripts/` |
 | C4 | Choice of language/framework/DB explained | ADR-0001 |
 | C5 | Organizers don't answer questions → assumptions recorded in repo | `docs/assumptions.md`, ADRs (Task 12) |

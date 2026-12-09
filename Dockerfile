@@ -22,6 +22,8 @@ WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
+# simulator output volume: a fresh named volume inherits this ownership
+RUN mkdir -p /simout && chown node:node /simout
 USER node
 EXPOSE 8080
 CMD ["node", "dist/main.js"]
