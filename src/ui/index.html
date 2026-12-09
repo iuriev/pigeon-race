@@ -25,17 +25,21 @@
 <main>
   <h2>Races</h2>
   <ul class="races" id="races"></ul>
+  <p class="bad" id="err-races" hidden></p>
   <section id="race-view" hidden>
     <h2>Results: <span id="race-name"></span></h2>
     <table><thead><tr><th>#</th><th>Ring</th><th>Speed (m/min)</th></tr></thead><tbody id="results"></tbody></table>
+    <p class="bad" id="err-race" hidden></p>
     <h2>Report</h2>
     <table><thead><tr><th>Ring</th><th>Loft</th><th>Status</th><th>Timer</th><th>Suspicious timer</th></tr></thead><tbody id="report"></tbody></table>
   </section>
   <h2>Timers</h2>
   <table><thead><tr><th>Timer</th><th>Verdict</th><th></th></tr></thead><tbody id="timers"></tbody></table>
+  <p class="bad" id="err-timers" hidden></p>
   <section id="integrity-view" hidden>
     <h2>Integrity: <span id="timer-name"></span></h2>
     <table><thead><tr><th>Seq</th><th>Code</th><th>Detail</th></tr></thead><tbody id="findings"></tbody></table>
+    <p class="bad" id="err-integrity" hidden></p>
     <p id="no-findings" class="muted" hidden>No findings.</p>
   </section>
 </main>
@@ -94,14 +98,16 @@
   }
 
   async function loadRace() {
-    $('race-view').hidden = selectedRace === null;
-    if (selectedRace === null) return;
-    const id = encodeURIComponent(selectedRace);
+    const race = selectedRace;
+    $('race-view').hidden = race === null;
+    if (race === null) return;
+    const id = encodeURIComponent(race);
     const [results, report] = await Promise.all([
       getJson('/races/' + id + '/results'),
       getJson('/races/' + id + '/report'),
     ]);
-    $('race-name').textContent = selectedRace;
+    if (race !== selectedRace) return; // selection changed while fetching
+    $('race-name').textContent = race;
     fill($('results'), results.map((r, i) => [i + 1, r.ring, r.speed_m_per_min]));
     fill($('report'), report.entries.map((e) => [
       e.ring, e.loftId, e.status,
@@ -123,25 +129,51 @@
   }
 
   async function loadIntegrity() {
-    $('integrity-view').hidden = selectedTimer === null;
-    if (selectedTimer === null) return;
-    const report = await getJson('/timers/' + encodeURIComponent(selectedTimer) + '/integrity');
-    $('timer-name').textContent = selectedTimer + ' (' + report.verdict + ')';
+    const timer = selectedTimer;
+    $('integrity-view').hidden = timer === null;
+    if (timer === null) return;
+    const report = await getJson('/timers/' + encodeURIComponent(timer) + '/integrity');
+    if (timer !== selectedTimer) return; // selection changed while fetching
+    $('timer-name').textContent = timer + ' (' + report.verdict + ')';
     fill($('findings'), report.findings.map((f) => [f.seq, f.code, f.detail]));
     $('no-findings').hidden = report.findings.length > 0;
   }
 
+  const sections = [
+    ['races', loadRaces], ['race', loadRace], ['timers', loadTimers], ['integrity', loadIntegrity],
+  ];
+  let running = false;
+  let queued = false;
+  let timeout = null;
+
+  async function refreshOnce() {
+    const settled = await Promise.allSettled(sections.map(([, load]) => load()));
+    let failed = 0;
+    settled.forEach((r, i) => {
+      const el = $('err-' + sections[i][0]);
+      el.hidden = r.status === 'fulfilled';
+      if (r.status === 'rejected') {
+        failed++;
+        el.textContent = sections[i][0] + ': ' + r.reason.message;
+      }
+    });
+    $('updated').textContent = (failed ? 'partial update ' : 'updated ') + new Date().toLocaleTimeString();
+  }
+
+  // Never overlaps: a call during a run queues exactly one rerun; the next tick is scheduled after the run.
   async function refresh() {
+    if (running) { queued = true; return; }
+    running = true;
+    clearTimeout(timeout);
     try {
-      await Promise.all([loadRaces(), loadRace(), loadTimers(), loadIntegrity()]);
-      $('updated').textContent = 'updated ' + new Date().toLocaleTimeString();
-    } catch (err) {
-      $('updated').textContent = 'error: ' + err.message;
+      do { queued = false; await refreshOnce(); } while (queued);
+    } finally {
+      running = false;
+      timeout = setTimeout(refresh, 5000);
     }
   }
 
   refresh();
-  setInterval(refresh, 5000);
 </script>
 </body>
 </html>

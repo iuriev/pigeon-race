@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -50,7 +51,8 @@ describe('docs and page', () => {
     expect(res.text).toContain('<title>Pigeon Race</title>');
   });
 
-  it('every documented event example is accepted by POST /events', async () => {
+  it('every documented event example is accepted by POST /events (201 on a clean DB)', async () => {
+    await truncateAll(app);
     const examples = (await request(app.getHttpServer()).get('/docs-json')).body
       .paths['/events'].post.requestBody.content['application/json']
       .examples as Record<string, { value: object }>;
@@ -58,7 +60,16 @@ describe('docs and page', () => {
       const res = await request(app.getHttpServer())
         .post('/events')
         .send(ex.value);
-      expect([200, 201], name).toContain(res.status);
+      expect(res.status, name).toBe(201);
     }
+  });
+
+  it('index.html never writes server data as HTML and encodes ids in URLs', () => {
+    const html = readFileSync(
+      new URL('../../src/ui/index.html', import.meta.url),
+      'utf8',
+    );
+    expect(html).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML/);
+    expect(html).toContain('encodeURIComponent');
   });
 });
