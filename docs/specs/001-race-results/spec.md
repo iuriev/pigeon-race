@@ -268,6 +268,10 @@ Unknown timer (no `power_on`, `clock_check` or `arrival` with that `timer_id`) �
 `{"message":"timer not found"}`. `GET /timers` → `[{timerId, verdict}]` sorted by `timerId`.
 In the report each `finish` carries `timerSuspicious: boolean`. Findings are sorted by
 `seq`, then `code`; the verdict is `suspicious` iff there is at least one finding.
+A `clock_check` is compared with every earlier check of its segment (at most one
+`inconsistent_checks` finding per check), so slow cumulative drift is caught too; in segment 0
+a deviating check may therefore also surface as `inconsistent_checks` on a later honest check —
+deliberate: both are evidence, the club reads the details.
 
 ## 8. Timer simulator
 
