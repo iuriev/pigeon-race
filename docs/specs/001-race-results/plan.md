@@ -226,7 +226,7 @@ Unit tests live next to code as `*.spec.ts`. Integration tests live in `test/int
   function computeRaceReport(input: RaceInput): RaceReport;
   function toResults(report: RaceReport): { ring: string; speed_m_per_min: number }[];
   ```
-  Algorithm = spec §6.4 exactly. Per eligible timer (resolved loft = entry loft, or unknown), walk the bird's arrivals for this race in seq order: unknown time → timer result `pending`, stop; time `<= releaseAt` → skip; else → finish, stop. Bird: any timer pending → `pending_clock_check`; else earliest finish; else `not_arrived`. `invalid_entry` when distance missing, non-finite or `<= 0`. `ambiguous` when two entries of this race share a bird (`birdOf`) — both excluded. `toResults` keeps `finished`, sorts speed desc then ring asc.
+  Algorithm = spec §6.4 exactly. Per eligible timer (resolved loft = entry loft, or unknown), walk the bird's arrivals for this race in seq order using the bounded-unknown rule of spec §6.4 (steps 2–3). Bird: any eligible timer with a blocking unknown → `pending_clock_check`; else earliest finish; else `not_arrived`. `invalid_entry` when distance missing, non-finite or `<= 0`. `ambiguous` when two entries of this race share a bird (`birdOf`) — both excluded. `toResults` keeps `finished`, sorts speed desc then ring asc.
 
 - [ ] **Step 1: Write failing tests** (`race-report.spec.ts`), using release `2026-06-01T06:00:00Z`:
   - Basic: loft A 60000 m arrival 07:00:00Z → 1000; loft B 45500 m 06:50:00Z → 910; loft C 100000 m 07:21:00Z → 1234.57. `toResults` → `[C 1234.57, A 1000, B 910]`.
