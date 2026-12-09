@@ -123,9 +123,12 @@ function walkTimer(candidates: Arrival[], clock: TimerClock, releaseAt: number, 
   return { finish: null, unknownSeqs };
 }
 
+/** Spec §6.5: exact (unrounded) speed in m/min; ms precision. */
+const exactSpeed = (distanceM: number, flightMs: number): number => (distanceM * 60000) / flightMs;
+
 /** Spec §6.5; null when the speed is not a finite number (absurd distance). */
 function speedOf(distanceM: number, flightMs: number): number | null {
-  const raw = (distanceM * 60000) / flightMs;
+  const raw = exactSpeed(distanceM, flightMs);
   if (!Number.isFinite(raw)) return null;
   const rounded = roundHalfUp2(raw);
   return Number.isFinite(rounded) ? rounded : null;
@@ -221,14 +224,23 @@ export function computeRaceReport(input: RaceInput): RaceReport {
   return { raceId: race.raceId, releaseAt: race.releaseAt, entries, timers };
 }
 
-type FinishedEntry = EntryReport & { status: 'finished'; speedMPerMin: number };
+type FinishedEntry = EntryReport & { status: 'finished'; speedMPerMin: number; distanceM: number; finish: Finish };
 const isFinished = (e: EntryReport): e is FinishedEntry =>
-  e.status === 'finished' && e.speedMPerMin !== null && Number.isFinite(e.speedMPerMin);
+  e.status === 'finished' &&
+  e.speedMPerMin !== null &&
+  Number.isFinite(e.speedMPerMin) &&
+  e.distanceM !== null &&
+  e.finish !== null;
 
-/** Spec §5.2: finished entries only, speed desc, then ring asc (plain code-unit comparison). */
+/**
+ * Spec §5.2: finished entries only, sorted by exact (unrounded) speed desc, exact ties by ring asc
+ * (plain code-unit comparison); the speed is rounded only for output. The exact speed is recomputed
+ * from the entry's distance and finish, so it never leaves this function.
+ */
 export function toResults(report: RaceReport): { ring: string; speed_m_per_min: number }[] {
   return report.entries
     .filter(isFinished)
-    .map((e) => ({ ring: e.ring, speed_m_per_min: e.speedMPerMin }))
-    .sort((a, b) => b.speed_m_per_min - a.speed_m_per_min || cmp(a.ring, b.ring));
+    .map((e) => ({ e, exact: exactSpeed(e.distanceM, e.finish.trueTime - report.releaseAt) }))
+    .sort((a, b) => b.exact - a.exact || cmp(a.e.ring, b.e.ring))
+    .map(({ e }) => ({ ring: e.ring, speed_m_per_min: e.speedMPerMin }));
 }

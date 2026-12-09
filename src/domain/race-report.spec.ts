@@ -354,6 +354,21 @@ describe('computeRaceReport / toResults', () => {
     ]);
   });
 
+  it('sorts by exact speed when rounded speeds are equal, rounding only for output', () => {
+    // b-ring: 60000 m / 3_599_999 ms = 1000.00028 m/min; c-ring: 60000.12 m / 60 min = 1000.002; a-ring: exactly 1000
+    const r = race([['a-ring', 'A'], ['b-ring', 'B'], ['c-ring', 'C']], { A: 60000, B: 60000, C: 60000.12 });
+    const rep = report(r, [
+      arrival('A', 1, 'a-ring', at('07:00:00')),
+      arrival('B', 1, 'b-ring', at('07:00:00') - 1),
+      arrival('C', 1, 'c-ring', at('07:00:00')),
+    ]);
+    expect(toResults(rep)).toEqual([
+      { ring: 'c-ring', speed_m_per_min: 1000 },
+      { ring: 'b-ring', speed_m_per_min: 1000 },
+      { ring: 'a-ring', speed_m_per_min: 1000 },
+    ]);
+  });
+
   it('takes the earliest finish across eligible timers, ties by timer id', () => {
     const r = race([['a', 'A']]);
     const rep = report(r, [
