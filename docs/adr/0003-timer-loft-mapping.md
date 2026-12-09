@@ -15,9 +15,11 @@ Two failure modes to avoid:
 ## Decision
 Resolve each timer's loft on read, in tiers:
 1. **Explicit** — `timer_id` is a `loft_id` key of the race's `distances_m`.
-2. **Inferred** — the unique most frequent `loft_id` among *entered* birds this timer recorded
-   across all races (ring → entry → loft). A loft's timer mostly sees its own birds; foreign visits
-   are rare, so the majority is stable.
+2. **Inferred** — per loft, count distinct (race, bird) pairs of *entered* birds this timer
+   recorded across all races (ring → entry → loft); repeats of one bird in one race count once, so a
+   visitor entering twice cannot outvote a resident. Unique maximum wins. On a tie, lofts that are
+   already the unique-maximum loft of another timer are dropped (one timer per loft is normal); if one
+   tied loft remains it wins. A loft's timer mostly sees its own birds; foreign visits are rare.
 3. **Unknown** — no explicit match and no unique majority.
 
 An arrival counts for an entry iff the timer's loft equals the entry's `loft_id` **or** is unknown.

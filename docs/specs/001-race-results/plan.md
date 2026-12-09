@@ -234,7 +234,7 @@ Unit tests live next to code as `*.spec.ts`. Integration tests live in `test/int
   - Non-entered ring arrival is ignored; an arrival tagged `race_id` R2 for a ring also entered in R1 does not finish R1 (Review Focus 4).
   - Foreign visit, explicit tier: timer `B` (= loft key) records A's bird at 06:40, timer `A` at 07:00 → A finishes at 07:00 (1000).
   - Foreign visit, inferred tier: timers `T-a`/`T-b` record their own lofts' birds in this and another race; `T-b` records A's bird first → ignored.
-  - Unknown-tier timer (one arrival only, ring not entered anywhere) falls back to ring-only matching.
+  - Unknown-tier timer (tied inference counts that the tie-break cannot resolve) falls back to ring-only matching.
   - Outage without check before the finish → `pending_clock_check`, absent from results; later-seq unknown arrival after a known finish does not block.
   - Ring replaced: entry `UA-1`, timer reads `UA-9`, replacement `UA-1→UA-9` → finished, result ring `UA-1`. Without replacement → `not_arrived`.
   - Two entries sharing a bird → both `ambiguous`.

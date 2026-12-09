@@ -171,9 +171,11 @@ loft first, and that must not count. We resolve each timer's loft in tiers, comp
 read from all stored events (so order-independent in the final state):
 
 1. **Explicit:** `timer_id` equals a `loft_id` key of the race's `distances_m` → that loft.
-2. **Inferred:** otherwise, the loft most frequently seen among the *entered* birds this
-   timer recorded across all races (ring → entry → `loft_id`), when there is a unique
-   majority.
+2. **Inferred:** otherwise, count for each loft the distinct (race, bird) pairs this timer
+   recorded among *entered* birds across all races (ring → entry → `loft_id`); repeated
+   entries of one bird in one race count once. A unique maximum wins. On a tie, drop the
+   tied lofts that are already the unique-maximum loft of another timer (one timer per loft
+   is the normal case); if exactly one tied loft remains, it wins. Single pass, no iteration.
 3. **Unknown:** otherwise the timer's loft is unknown.
 
 Matching rule: an arrival counts for an entry only if its timer's loft equals the entry's
@@ -206,8 +208,9 @@ For each entry (ring R, loft L):
    timer). The first candidate whose time is known and `> release_at` is that timer's
    finish — **unless** an earlier-seq candidate has unknown time, in which case the
    true first entry might be that one → that timer's answer is `pending_clock_check`.
-3. Across timers take the earliest known finish; if any timer is pending and could be
-   earlier, the bird is `pending_clock_check`.
+3. Across eligible timers take the earliest known finish; if any eligible timer is pending,
+   the bird is `pending_clock_check` (conservative: we do not bound unknown times; it only
+   delays a result until the judge's check arrives).
 4. Pending birds are excluded from results until the missing `clock_check` arrives.
 5. Arrivals at or before `release_at`, repeated entries, and rings not in `entries`
    are ignored.
