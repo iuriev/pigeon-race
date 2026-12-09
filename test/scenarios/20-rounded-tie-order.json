@@ -7,7 +7,7 @@
     "UA-26-0201 loft-A 72000.12 m -> 1200.002 -> shown 1200.00",
     "UA-26-0203 loft-C 72000 m -> 1200.000 -> shown 1200.00",
     "Brief order by true speed: 0202, 0201, 0203. Sorting by the ROUNDED speed then ring asc would give 0201, 0202, 0203.",
-    "Spec 5.2 says 'sorted by speed desc, ties by ring asc' without saying whether the sort key is the exact or the rounded speed; the brief's 'from the fastest' decides."
+    "Spec 5.2: results are sorted by the exact (unrounded) speed desc, exact ties (equal to 15 significant digits) by ring asc; rounding applies only to the output value."
   ],
   "events": [
     {

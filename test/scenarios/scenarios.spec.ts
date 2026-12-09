@@ -3,6 +3,14 @@ import { computeRaceReport, toResults } from '../../src/domain/race-report.js';
 import type { RawEvent } from '../../src/protocol/normalize.js';
 import { loadScenarios, toRaceInput } from './load.js';
 
+/** FNV-1a 32-bit hash: a per-fixture seed base that does not change when fixtures are added. */
+function fnv1a(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++)
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
 /** Seeded PRNG (mulberry32): uniform floats in [0, 1). */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -72,34 +80,31 @@ describe('scenario fixtures', () => {
     ]);
   });
 
-  describe.each(scenarios.map((s, index) => ({ ...s, index })))(
-    '$file',
-    ({ events, expected, index }) => {
-      const raceIds = Object.keys(expected);
+  describe.each(scenarios)('$file', ({ file, events, expected }) => {
+    const raceIds = Object.keys(expected);
 
-      it('has hand-computed expectations for at least one race', () => {
-        expect(raceIds.length).toBeGreaterThan(0);
-      });
+    it('has hand-computed expectations for at least one race', () => {
+      expect(raceIds.length).toBeGreaterThan(0);
+    });
 
-      it.each(raceIds)(
-        '%s: results equal the expected answer in fixture order',
-        (raceId) => {
-          expect(results(events, raceId)).toEqual(expected[raceId]);
-        },
-      );
+    it.each(raceIds)(
+      '%s: results equal the expected answer in fixture order',
+      (raceId) => {
+        expect(results(events, raceId)).toEqual(expected[raceId]);
+      },
+    );
 
-      it.each(raceIds)(
-        `%s: results are identical under ${PERMUTATIONS} seeded permutations with random re-sends (p = 0.3)`,
-        (raceId) => {
-          for (let p = 0; p < PERMUTATIONS; p++) {
-            const seed = (index + 1) * 1000 + p;
-            const permuted = shuffleWithDuplicates(events, mulberry32(seed));
-            expect(results(permuted, raceId), `seed ${seed}`).toEqual(
-              expected[raceId],
-            );
-          }
-        },
-      );
-    },
-  );
+    it.each(raceIds)(
+      `%s: results are identical under ${PERMUTATIONS} seeded permutations with random re-sends (p = 0.3)`,
+      (raceId) => {
+        for (let p = 0; p < PERMUTATIONS; p++) {
+          const seed = (fnv1a(file) + p) >>> 0;
+          const permuted = shuffleWithDuplicates(events, mulberry32(seed));
+          expect(results(permuted, raceId), `seed ${seed}`).toEqual(
+            expected[raceId],
+          );
+        }
+      },
+    );
+  });
 });

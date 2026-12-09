@@ -33,7 +33,7 @@ before a task is accepted.
 | # | Brief fact | Spec | Task | Proof |
 |---|---|---|---|---|
 | F1 | ISO 8601 UTC timestamps; `clock` is the timer's own reading | §5.1, §6.3 | 2, 4 | `parseInstant` tests, scenarios `14-timestamp-formats`, `18-release-boundary-ms` |
-| F2 | Retries → same event several times | §5.1, ADR-0006 | 3, 6 | duplicate tests, scenarios `02-duplicates`, `16`, permutation property (`test/scenarios/scenarios.spec.ts`) |
+| F2 | Retries → same event several times | §5.1, ADR-0006 | 3, 6 | store-level dedup: `test/integration/events.int-spec.ts` (duplicate / conflict codes); scenarios `02-duplicates`, `16` and the permutation property (`test/scenarios/scenarios.spec.ts`) only show that parsing and the idempotency key are stable for re-sent copies |
 | F3 | Arbitrary order; timer silent for hours then sends everything | ADR-0002, §6.3 | 6, 9 | permutation property, scenarios `03-race-event-last`, `16`, `17`, `22-silent-timer-burst-inferred`, simulator burst |
 | F4 | `seq` increases per timer; `timer_id`+`seq` unique | §5.1, §6.3 | 3, 4 | conflict test, clock tests, scenarios `06`, `08`, `16` (seq 0, multi-digit seqs), `17` under the permutation property |
 | F5 | Timer records every entry: before release, after, repeats, non-entered birds | §6.4 | 5 | scenarios `04`, `05`, `18`, `25-unknown-bound-boundaries` |
