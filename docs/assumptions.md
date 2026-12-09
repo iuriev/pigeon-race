@@ -3,7 +3,7 @@
 The brief says the organizers do not answer questions: "if something is missing, decide yourself and write
 down the assumption in the repository". This file lists every assumption, one line each, with a link to where it
 is recorded and argued. Lines marked *(implementation ruling)* were decided during implementation, after a
-reviewer or test agent found a gap. The spec or plan was amended before the code changed.
+reviewer or test agent found a gap. Unless the line says otherwise, the spec or plan was amended before the code changed.
 
 Abbreviations: [spec](specs/001-race-results/spec.md), [plan](specs/001-race-results/plan.md).
 
@@ -79,7 +79,8 @@ Abbreviations: [spec](specs/001-race-results/spec.md), [plan](specs/001-race-res
 ## Simulator
 
 - The simulator is an independent oracle: it computes expected results from its own model, not from `src/domain`. See [ADR-0008](adr/0008-simulator-as-oracle.md).
-- It is deterministic with `SIM_SEED`. Delivery of one race is spread over `SIM_RACE_INTERVAL_S` (default 60 s), and races loop while it runs. Release times derive from the wall clock at start, with a constant shift only. See [spec §8](specs/001-race-results/spec.md#8-timer-simulator).
+- It is deterministic with `SIM_SEED`. Delivery of one race is spread over `SIM_RACE_INTERVAL_S` (default 60 s), and races loop while it runs. See [spec §8](specs/001-race-results/spec.md#8-timer-simulator).
+- Race timestamps are synthetic. The first release is 06:00 UTC on the day the simulator starts, or later than the last release in its state file, so a seed reproduces its races up to a constant time shift. Spec §8 says only "synthetic"; the rest is recorded in code (`src/simulator/main.ts`).
 - It is restart-safe: race ids carry a run id, and timer `seq` continues from a monotonic base, so a `down`/`up` with persisted data never causes idempotency conflicts. See [spec §8](specs/001-race-results/spec.md#8-timer-simulator) and [ADR-0008](adr/0008-simulator-as-oracle.md).
 - *(implementation ruling)* Timer pools: `loft-01..03` get a `power_on` and an honest `clock_check` at the start of every race, plus the mid-race outage. `loft-04..06` never lose power and host the tamper (+7 min, then a segment-0 `clock_check`, then the clock is set right again). Clock state therefore never leaks between races. See [spec §8](specs/001-race-results/spec.md#8-timer-simulator).
 - *(implementation ruling)* Durable outbox: a race's full event list is written to `SIM_OUT_DIR` before sending. On restart every incomplete race is re-sent in full (repeats are idempotent duplicates), like a timer that retries until acknowledged. Without it, a `down` mid-race left a `clock_check` without its `power_on` and flagged honest timers. See [spec §8](specs/001-race-results/spec.md#8-timer-simulator).

@@ -34,13 +34,13 @@ The host needs only Docker. All tooling runs in containers.
 |---|---|---|
 | `docker compose run --rm --build test` (`make test`) | ESLint, `tsc --noEmit`, 347 unit tests (Vitest, incl. 28 scenario fixtures under permutation + duplication), 86 integration tests against real Postgres | ~12 s, plus a few minutes for the first image build |
 | `scripts/verify.sh` (`make verify`) | End to end against the running stack: all 28 scenario fixtures over HTTP (shuffled, re-sent, prefixed ids), the simulator oracle (every complete simulated race must equal the simulator's own expected results) and the clock-integrity checks (the tampered timer is `suspicious`, the honest outage timers are not) | ~1–2 min, mostly waiting for the first simulated race |
-| `scripts/clean-clone-check.sh` (`make clean-check`) | Clones `HEAD` into a temp dir under its own compose project on a free port, runs `verify.sh` there, then `down` / `up` and checks that a race's results survived. Also needs `git`. | ~1.5–2 min (97 s in the last run) |
+| `scripts/clean-clone-check.sh` (`make clean-check`) | Clones `HEAD` into a temp dir under its own compose project on a free port, runs `verify.sh` there, then `down` / `up` and checks that a race's results survived. Also needs `git`. | ~1.5–2 min (95 s in the last run) |
 
 Always pass `--build` to `docker compose run … test`. Without it Compose reuses a stale test image and runs old code.
 
 ## API
 
-Ids in the examples are `demo-…`, so they do not mix with the simulator's `loft-01..06`. Paste the commands in this order.
+Ids in the examples are `demo-…`, so they do not mix with the simulator's `loft-01..06`. Paste the command blocks in order; each is followed by the output it printed on a fresh database. The blocks work in bash and zsh.
 
 ### `POST /events`
 
@@ -51,49 +51,56 @@ One JSON event per request. Status codes ([ADR-0006](docs/adr/0006-idempotency-a
 | `201 {"status":"accepted"}` | new event stored |
 | `200 {"status":"duplicate"}` | same idempotency key, same normalized payload (a retry) |
 | `200 {"status":"conflict_ignored"}` | same key, different payload: the first version is kept, the conflict is recorded |
-| `400 {"message":"invalid event","errors":[…]}` | can never become valid: not JSON, unknown `type`, required field missing or of the wrong type, unparseable timestamp |
+| `400 {"message":"invalid event","errors":[…]}` | can never become valid: unknown `type`, required field missing or of the wrong type, unparseable timestamp. A body that is not JSON also gets `400`, with the framework's parse error as the message |
 
 Idempotency keys: `race` → `race_id`; `arrival` / `power_on` / `clock_check` → (`timer_id`, `seq`); `ring_replaced` → (`old_ring`, `new_ring`). Events that refer to an unknown race, ring or timer are accepted (`2xx`); later events can make them meaningful.
 
+A helper that prints the body and the status code:
+
 ```bash
 post() { curl -s -w ' [%{http_code}]\n' -X POST localhost:8080/events -H 'Content-Type: application/json' -d "$1"; }
-
-# race: two birds, two lofts
-post '{"type":"race","race_id":"demo-race-1","release_at":"2026-06-01T06:00:00Z",
-  "entries":[{"ring":"DEMO-0001","loft_id":"demo-loft-a"},{"ring":"DEMO-0002","loft_id":"demo-loft-b"}],
-  "distances_m":{"demo-loft-a":30000,"demo-loft-b":25000}}'                      # {"status":"accepted"} [201]
-
-# arrival: DEMO-0001 enters its loft 25 min after release (clock is correct: no outage yet)
-post '{"type":"arrival","timer_id":"demo-loft-a","seq":1,"race_id":"demo-race-1","ring":"DEMO-0001","clock":"2026-06-01T06:25:00Z"}'
-
-# power_on: loft b's timer lost power, its clock reset to 2000-01-01
-post '{"type":"power_on","timer_id":"demo-loft-b","seq":1,"clock":"2000-01-01T00:00:00Z"}'
-
-# arrival under a NEW ring, by the reset clock
-post '{"type":"arrival","timer_id":"demo-loft-b","seq":2,"race_id":"demo-race-1","ring":"DEMO-0009","clock":"2000-01-01T00:20:00Z"}'
-
-# ring_replaced: the owner reports the new ring (late)
-post '{"type":"ring_replaced","old_ring":"DEMO-0002","new_ring":"DEMO-0009"}'
-
-curl -s localhost:8080/races/demo-race-1/results
-# [{"ring":"DEMO-0001","speed_m_per_min":1200}]   <- DEMO-0002 is pending_clock_check: its time is unknown
-
-# clock_check: the judge checks loft b's clock, offset = true_time - clock
-post '{"type":"clock_check","timer_id":"demo-loft-b","seq":3,"clock":"2000-01-01T00:30:00Z","true_time":"2026-06-01T06:40:00Z"}'
-
-curl -s localhost:8080/races/demo-race-1/results
-# [{"ring":"DEMO-0001","speed_m_per_min":1200},{"ring":"DEMO-0002","speed_m_per_min":833.33}]
 ```
 
-Retries, conflicts and bad input:
+A race with two birds in two lofts. DEMO-0001 enters its loft 25 min after release, and its timer's clock is correct because there was no outage. Loft b's timer loses power: its clock resets to 2000-01-01, and it then records the second bird under a new ring, DEMO-0009. The owner reports the ring replacement later:
+
+```bash
+post '{"type":"race","race_id":"demo-race-1","release_at":"2026-06-01T06:00:00Z","entries":[{"ring":"DEMO-0001","loft_id":"demo-loft-a"},{"ring":"DEMO-0002","loft_id":"demo-loft-b"}],"distances_m":{"demo-loft-a":30000,"demo-loft-b":25000}}'
+post '{"type":"arrival","timer_id":"demo-loft-a","seq":1,"race_id":"demo-race-1","ring":"DEMO-0001","clock":"2026-06-01T06:25:00Z"}'
+post '{"type":"power_on","timer_id":"demo-loft-b","seq":1,"clock":"2000-01-01T00:00:00Z"}'
+post '{"type":"arrival","timer_id":"demo-loft-b","seq":2,"race_id":"demo-race-1","ring":"DEMO-0009","clock":"2000-01-01T00:20:00Z"}'
+post '{"type":"ring_replaced","old_ring":"DEMO-0002","new_ring":"DEMO-0009"}'
+curl -s localhost:8080/races/demo-race-1/results; echo
+```
+
+```text
+{"status":"accepted"} [201]     (x5)
+[{"ring":"DEMO-0001","speed_m_per_min":1200}]
+```
+
+DEMO-0002 is missing because its arrival time is unknown until a judge checks the reset clock; `/report` shows it as `pending_clock_check`. The judge's `clock_check` gives offset = `true_time − clock`, so the arrival is at 06:30 and the speed is 25000 m / 30 min:
+
+```bash
+post '{"type":"clock_check","timer_id":"demo-loft-b","seq":3,"clock":"2000-01-01T00:30:00Z","true_time":"2026-06-01T06:40:00Z"}'
+curl -s localhost:8080/races/demo-race-1/results; echo
+```
+
+```text
+{"status":"accepted"} [201]
+[{"ring":"DEMO-0001","speed_m_per_min":1200},{"ring":"DEMO-0002","speed_m_per_min":833.33}]
+```
+
+A retry, a conflicting resend of the same `(timer_id, seq)` and an event missing its fields:
 
 ```bash
 post '{"type":"arrival","timer_id":"demo-loft-a","seq":1,"race_id":"demo-race-1","ring":"DEMO-0001","clock":"2026-06-01T06:25:00Z"}'
-# {"status":"duplicate"} [200]
 post '{"type":"arrival","timer_id":"demo-loft-a","seq":1,"race_id":"demo-race-1","ring":"DEMO-0001","clock":"2026-06-01T06:26:00Z"}'
-# {"status":"conflict_ignored"} [200]
 post '{"type":"arrival","timer_id":"demo-loft-a","seq":2}'
-# {"message":"invalid event","errors":["race_id must be a string", …,"clock must be a real calendar date"]} [400]
+```
+
+```text
+{"status":"duplicate"} [200]
+{"status":"conflict_ignored"} [200]
+{"message":"invalid event","errors":["race_id must be a string", …,"clock must be a real calendar date"]} [400]
 ```
 
 ### Results, report, timers
@@ -107,16 +114,20 @@ post '{"type":"arrival","timer_id":"demo-loft-a","seq":2}'
 | `GET /timers/{timer_id}/integrity` | verdict and findings: `check_deviation_before_outage`, `inconsistent_checks`, `clock_went_backwards`. Unknown timer → `404` |
 | `GET /health` | `{"status":"ok"}` |
 
-```bash
-curl -s localhost:8080/races/demo-race-1/report
+A tamper: loft a's timer never lost power, so its clock must be correct, but a judge finds it 7 min fast:
 
-# Tamper: loft a's clock was correct (no outage) but a judge finds it 7 min fast
+```bash
+curl -s localhost:8080/races/demo-race-1/report; echo
 post '{"type":"clock_check","timer_id":"demo-loft-a","seq":3,"clock":"2026-06-01T07:00:00Z","true_time":"2026-06-01T06:53:00Z"}'
-curl -s localhost:8080/timers
-# [{"timerId":"demo-loft-a","verdict":"suspicious"},{"timerId":"demo-loft-b","verdict":"ok"}]
-curl -s localhost:8080/timers/demo-loft-a/integrity
-# {"timerId":"demo-loft-a","verdict":"suspicious","findings":[{"code":"check_deviation_before_outage","seq":3,
-#   "detail":"Clock check before any power outage deviates from true time by 420000 ms (tolerance 2000 ms)."}]}
+curl -s localhost:8080/timers; echo
+curl -s localhost:8080/timers/demo-loft-a/integrity; echo
+```
+
+```text
+{"raceId":"demo-race-1","releaseAt":"2026-06-01T06:00:00.000Z","entries":[…],"timers":[…]}
+{"status":"accepted"} [201]
+[{"timerId":"demo-loft-a","verdict":"suspicious"},{"timerId":"demo-loft-b","verdict":"ok"}]
+{"timerId":"demo-loft-a","verdict":"suspicious","findings":[{"code":"check_deviation_before_outage","seq":3,"detail":"Clock check before any power outage deviates from true time by 420000 ms (tolerance 2000 ms)."}]}
 ```
 
 Results do not change because of the tamper finding. The brief says the clock is correct before the first outage, so integrity findings are evidence for the club and never alter results ([ADR-0007](docs/adr/0007-clock-integrity-dispute.md)).
@@ -180,7 +191,7 @@ Results do not change because of the tamper finding. The brief says the clock is
 
 ## What is missing / next steps
 
-- **Performance is unmeasured end to end.** Every results, report or integrity read loads every timer event and ring replacement in the table, because loft inference (ADR-0003) needs other timers' data. That is fine for a club season. The domain alone handled 80k events in ~0.3 s in a unit benchmark, but HTTP + DB latency under a full season was never measured. The scaling path is ADR-0002 option C (a cache invalidated per race/timer).
+- **Performance is unmeasured end to end.** Every results, report or integrity read loads every timer event and ring replacement in the table, because loft inference (ADR-0003) needs other timers' data. That is fine for a club season. The domain computation alone took ~0.3 s for 80k events when measured once during review, but HTTP + DB latency under a full season was never measured. The scaling path is ADR-0002 option C (a cache invalidated per race/timer).
 - **Race ids `.` and `..` cannot be queried over HTTP**: clients normalize them out of the URL. Such races are stored, but their results are unreachable.
 - **Grader identifiers may defeat loft inference.** If a timer recorded only foreign birds, its loft is inferred wrongly (accepted risk, visible in `/report`). If a `ring_replaced` never arrives, that bird is absent from results; nothing can link it.
 - **Before a late `power_on` is delivered**, the later arrivals of that timer are read with offset 0. Results self-correct when it arrives. Missing events are not inferred from `seq` gaps.
@@ -188,6 +199,7 @@ Results do not change because of the tamper finding. The brief says the clock is
 - **Small test gaps that were parked:** no integration test for an oversized body (the limit is 10 MB); no sender-timeout test and no single-seed chaos test in the simulator; the stored-event mapper (`src/races/event-mapper.ts`) duplicates the fixture loader's mapping, and only the HTTP-vs-expected integration test guards it.
 - **Cleanup not done:** `prettier --check` flags formatting in some `src/domain` files (ESLint passes). The page keeps showing the old tables when switching to a race fails.
 - **Not done at all:** authentication, multi-club tenancy, the other disputes (bird reliability, lost birds, weather), real-time push. The UI is a minimal read-only page.
+- **Final review wave not done:** the review of Task 10b (Docker-only verification) was still open when these docs were written, and the planned final fix wave (prettier, config validation, the minors above) did not run.
 - **Release checks not run:** the `release-verifier` agent (a fresh 30-minute walkthrough that follows only this README) was not run. The multi-arch claim rests on official multi-arch base images and no native addons; it was built and run only on Apple Silicon (arm64), not on amd64.
 
 Time spent: TBD

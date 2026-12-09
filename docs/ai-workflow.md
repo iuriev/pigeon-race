@@ -67,7 +67,7 @@ the 12 plan tasks:
    was done when both approved and the tests were green in Docker.
 
 Two tasks were added during execution. **7b** made the protocol leniency changes found by the conformance
-run. **10b** made verification need only Docker on the host. Both went through the same loop.
+run. **10b** made verification need only Docker on the host. 7b went through the full loop. The 10b review was still open when this document was written.
 
 #### Extra agents
 
@@ -156,7 +156,7 @@ The model in each agent's frontmatter is the default. The orchestrator overrode 
 
 ### 6. Release
 
-- `scripts/clean-clone-check.sh` passes on the final commit: a fresh clone runs `verify.sh` (28/28 fixtures,
+- `scripts/clean-clone-check.sh` passes on the documentation commit: a fresh clone runs `verify.sh` (28/28 fixtures,
   every complete simulated race equal to the oracle, integrity checks), then `down`/`up` persistence.
 - The `release-verifier` agent (a fresh walkthrough following only the README) was not run; see README "What
   is missing".
