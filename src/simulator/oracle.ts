@@ -78,10 +78,8 @@ export function buildExpected(
   finishes: readonly TrueFinish[],
 ): ExpectedResult[] {
   finishes.forEach(assertFinish);
-  return [...finishes]
-    .sort(compareFaster)
-    .map((f) => ({
-      ring: f.ring,
-      speed_m_per_min: exactSpeed2(f.distanceM, f.flightMs),
-    }));
+  return [...finishes].sort(compareFaster).map((f) => ({
+    ring: f.ring,
+    speed_m_per_min: exactSpeed2(f.distanceM, f.flightMs),
+  }));
 }

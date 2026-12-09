@@ -150,6 +150,8 @@ export function generateRace(
   runId: string,
   raceNo: number,
   startAt: number,
+  /** First seq of this race's block; main passes a value persisted across runs. */
+  seqBase: number = seqBaseOf(runId, raceNo),
 ): GeneratedRace {
   const releaseAt = startAt;
   const raceId = raceIdOf(runId, raceNo);
@@ -286,17 +288,16 @@ export function generateRace(
   const outageArrivals = records.filter(
     (r) => r.timer === outageTimer && r.kind === 'arrival' && r.t > releaseAt,
   );
-  if (outageArrivals.some((r) => r.t <= backAt + MIN)) {
+  const powerOnAt = backAt + rng.int(5, 90) * SEC;
+  // An arrival before the power_on record would get a smaller seq than power_on although the clock
+  // was already reset, so the whole window up to the power_on itself must be free of arrivals.
+  if (outageArrivals.some((r) => r.t <= powerOnAt)) {
     throw new Error(
       'model invariant: an arrival falls inside the outage window',
     );
   }
   clocks.get(outageTimer)!.set(backAt, CLOCK_EPOCH - backAt);
-  records.push({
-    kind: 'power_on',
-    timer: outageTimer,
-    t: backAt + rng.int(5, 90) * SEC,
-  });
+  records.push({ kind: 'power_on', timer: outageTimer, t: powerOnAt });
   const lastOutageArrival = Math.max(
     backAt + 20 * MIN,
     ...outageArrivals.map((r) => r.t),
@@ -320,7 +321,6 @@ export function generateRace(
 
   // Timer events: seq follows true time within each timer and continues from a run-based block.
   records.sort((a, b) => a.t - b.t || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
-  const seqBase = seqBaseOf(runId, raceNo);
   const nextSeq = new Map<string, number>();
   const trueTimes: Record<string, number> = {};
   const timerEvents: RawEvent[] = records.map((r) => {

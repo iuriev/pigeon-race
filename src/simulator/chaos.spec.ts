@@ -15,7 +15,7 @@ describe('deliver', () => {
   it('delivers every input event at least once, and nothing else', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const events = sample(seed);
-      const out = deliver(events, createRng(seed)).flat();
+      const out = deliver(events, createRng(seed), { respellRate: 0 }).flat();
       const sent = new Set(out.map(key));
       for (const e of events) expect(sent.has(key(e))).toBe(true);
       const known = new Set(events.map(key));
@@ -69,5 +69,44 @@ describe('deliver', () => {
     expect(last).toHaveLength(
       events.filter((e) => e.timer_id === silent).length,
     );
+  });
+});
+
+describe('deliver duplicates in equivalent spellings', () => {
+  it('re-spells some duplicates (+00:00 / .000Z) that still denote the same instants', () => {
+    let respelled = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const events = sample(seed);
+      const byKey = new Map(events.map((e) => [key(e), e]));
+      const out = deliver(events, createRng(seed)).flat();
+      for (const e of out) {
+        if (byKey.has(key(e))) continue;
+        respelled++;
+        const original = events.find(
+          (o) =>
+            o.type === e.type &&
+            o.seq === e.seq &&
+            o.timer_id === e.timer_id &&
+            o.race_id === e.race_id,
+        )!;
+        expect(original).toBeDefined();
+        for (const f of ['clock', 'true_time', 'release_at']) {
+          if (original[f] === undefined) continue;
+          expect(e[f]).not.toBe(original[f]);
+          expect(String(e[f])).toMatch(/(\+00:00|\.000Z)$/);
+          expect(Date.parse(String(e[f]))).toBe(
+            Date.parse(String(original[f])),
+          );
+        }
+        const strip = (x: RawEvent) => ({
+          ...x,
+          clock: 0,
+          true_time: 0,
+          release_at: 0,
+        });
+        expect(strip(e)).toEqual(strip(original));
+      }
+    }
+    expect(respelled).toBeGreaterThan(0);
   });
 });

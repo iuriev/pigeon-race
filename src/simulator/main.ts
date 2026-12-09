@@ -1,18 +1,27 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { deliver } from './chaos.js';
-import { createRng, generateRace } from './model.js';
+import { SEQ_BLOCK, createRng, generateRace } from './model.js';
 import type { ExpectedResult } from './oracle.js';
 import { createSender, sleep } from './sender.js';
+import {
+  parseSimEnv,
+  raceSeqBase,
+  readState,
+  runSeqStart,
+  type SimEnv,
+  type SimState,
+} from './state.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const env = {
-  appUrl: process.env.APP_URL ?? 'http://app:8080',
-  seed: Number(process.env.SIM_SEED ?? 42),
-  raceIntervalS: Number(process.env.SIM_RACE_INTERVAL_S ?? 60),
-  outDir: process.env.SIM_OUT_DIR ?? '/simout',
-};
+let env: SimEnv;
+try {
+  env = parseSimEnv(process.env);
+} catch (err) {
+  console.error(`[sim] invalid configuration: ${(err as Error).message}`);
+  process.exit(1);
+}
 
 async function writeAtomic(path: string, content: string): Promise<void> {
   const tmp = `${path}.tmp`;
@@ -33,23 +42,23 @@ async function writeExpected(
 }
 
 /**
- * Synthetic race dates (one race per synthetic day) continue after the previous run's last race,
- * so timer clocks that never lose power never appear to run backwards across restarts.
+ * Run-to-run state: synthetic race dates (one race per synthetic day) continue after the previous
+ * run's last race, so clocks that never lose power never appear to run backwards; timer seq
+ * continues after the last block any run used, so a quick restart never reuses a seq.
  */
 const STATE_FILE = (): string => join(env.outDir, '.sim-state');
 
-async function loadNextRelease(startMs: number): Promise<number> {
-  const today = Math.floor(startMs / DAY) * DAY + 6 * 60 * 60 * 1000;
+async function loadState(): Promise<SimState> {
   try {
-    const state = JSON.parse(await readFile(STATE_FILE(), 'utf8')) as {
-      nextReleaseAt?: unknown;
-    };
-    if (typeof state.nextReleaseAt === 'number' && state.nextReleaseAt > today)
-      return state.nextReleaseAt;
+    return readState(await readFile(STATE_FILE(), 'utf8'));
   } catch {
-    // first run or unreadable state: start today
+    return {}; // first run
   }
-  return today;
+}
+
+function firstRelease(state: SimState, startMs: number): number {
+  const today = Math.floor(startMs / DAY) * DAY + 6 * 60 * 60 * 1000;
+  return Math.max(state.nextReleaseAt ?? 0, today);
 }
 
 async function main(): Promise<void> {
@@ -57,21 +66,26 @@ async function main(): Promise<void> {
   const runId = startMs.toString(36);
   const rng = createRng(env.seed);
   const send = createSender({ appUrl: env.appUrl });
-  const raceIntervalMs = Math.max(0, env.raceIntervalS) * 1000;
+  const raceIntervalMs = env.raceIntervalS * 1000;
 
   await mkdir(env.outDir, { recursive: true });
-  let releaseAt = await loadNextRelease(startMs);
+  const state = await loadState();
+  let releaseAt = firstRelease(state, startMs);
+  const seqStart = runSeqStart(state, startMs);
   console.log(
-    `[sim] run ${runId} seed=${env.seed} app=${env.appUrl} interval=${env.raceIntervalS}s out=${env.outDir}`,
+    `[sim] run ${runId} seq=${seqStart} seed=${env.seed} app=${env.appUrl} interval=${env.raceIntervalS}s out=${env.outDir}`,
   );
 
   for (let raceNo = 1; ; raceNo++) {
-    const race = generateRace(rng, runId, raceNo, releaseAt);
+    const seqBase = raceSeqBase(seqStart, raceNo);
+    const race = generateRace(rng, runId, raceNo, releaseAt, seqBase);
     releaseAt += DAY;
-    await writeAtomic(
-      STATE_FILE(),
-      JSON.stringify({ nextReleaseAt: releaseAt }),
-    );
+    // persisted before any event is sent, so a crash mid-race cannot lead to seq reuse
+    const next: SimState = {
+      nextReleaseAt: releaseAt,
+      nextSeq: seqBase + SEQ_BLOCK,
+    };
+    await writeAtomic(STATE_FILE(), JSON.stringify(next));
     await writeExpected(race.raceId, race.expected, false);
 
     const batches = deliver(race.events, rng, { raceLate: raceNo % 3 === 2 });

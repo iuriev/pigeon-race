@@ -6,6 +6,8 @@ export interface DeliverOptions {
   raceLate?: boolean;
   /** Probability that an event is sent twice (retry after a lost response). Default 0.15. */
   duplicateRate?: number;
+  /** Share of duplicates re-sent with an equivalent timestamp spelling. Default 0.5. */
+  respellRate?: number;
 }
 
 /**
@@ -14,6 +16,25 @@ export interface DeliverOptions {
  * at once, and in some races the `race` event arriving after arrivals. Every input event is
  * delivered at least once; nothing is ever dropped.
  */
+const TIMESTAMP_FIELDS = ['clock', 'true_time', 'release_at'] as const;
+
+/**
+ * A retried copy re-serialized with an equivalent timestamp spelling (`+00:00` or `.000Z`), as a
+ * different sender library might; the app must still see it as the same event (spec §5.1).
+ */
+export function respell(event: RawEvent, rng: Rng): RawEvent {
+  const copy = structuredClone(event);
+  for (const field of TIMESTAMP_FIELDS) {
+    const v = copy[field];
+    if (typeof v !== 'string' || !v.endsWith('Z')) continue;
+    copy[field] =
+      rng.chance(0.5) || /\.\d+Z$/.test(v)
+        ? `${v.slice(0, -1)}+00:00`
+        : `${v.slice(0, -1)}.000Z`;
+  }
+  return copy;
+}
+
 export function deliver(
   events: readonly RawEvent[],
   rng: Rng,
@@ -21,6 +42,7 @@ export function deliver(
 ): RawEvent[][] {
   const raceLate = options.raceLate ?? rng.chance(1 / 3);
   const duplicateRate = options.duplicateRate ?? 0.15;
+  const respellRate = options.respellRate ?? 0.5;
 
   const timerIds = [
     ...new Set(
@@ -71,7 +93,7 @@ export function deliver(
       if (rng.chance(duplicateRate)) {
         copies.push({
           at: rng.int(bi, batches.length - 1),
-          event: structuredClone(e),
+          event: rng.chance(respellRate) ? respell(e, rng) : structuredClone(e),
         });
       }
     }
