@@ -9,7 +9,7 @@ before a task is accepted.
 | # | Brief | Spec | Task | Proof |
 |---|---|---|---|---|
 | M1 | `docker compose up` starts app, DB as separate service, timer simulator sending events while app runs | §3, §8, §9 | 1, 9 | `scripts/verify.sh` |
-| M2 | App accepts events and returns results per protocol; simulator uses the same protocol | §5 | 3, 7, 9 | integration tests, conformance |
+| M2 | App accepts events and returns results per protocol; simulator uses the same protocol | §5 | 3, 7, 9 | `events.int-spec.ts`; `results.int-spec.ts` (all 28 scenario fixtures POSTed over HTTP, shuffled and re-sent, results deep-equal `expected`; unknown race → 404); conformance |
 | M3 | Data persists across `docker compose down` + `up` | §9 | 1, 10 | `scripts/clean-clone-check.sh` (down/up step) |
 | M4 | amd64 and arm64 | §3 (multi-arch images, no native addons) | 1 | official multi-arch images; build on Apple Silicon |
 | M5 | Local, free images, no cloud/keys/paid services | §3 | 1 | `docker-compose.yml` review |
@@ -24,7 +24,7 @@ before a task is accepted.
 | P4 | `power_on {timer_id, seq, clock}` | §5.1 | 2 | `normalize.spec.ts` |
 | P5 | `clock_check {timer_id, seq, clock, true_time}` | §5.1 | 2 | `normalize.spec.ts` |
 | P6 | `ring_replaced {old_ring, new_ring}` | §5.1 | 2 | `normalize.spec.ts` |
-| P7 | `GET /races/{race_id}/results` → birds from `entries` that finished, fastest first, `[{"ring","speed_m_per_min"}]` | §5.2 | 5, 7 | `race-report.spec.ts`, `results.int-spec.ts`, scenario `20-rounded-tie-order` (order by exact speed) |
+| P7 | `GET /races/{race_id}/results` → birds from `entries` that finished, fastest first, `[{"ring","speed_m_per_min"}]` | §5.2 | 5, 7 | `race-report.spec.ts`, `results.int-spec.ts` (every fixture over HTTP; 404 `{"message":"race not found"}`; URL-encoded ids with space, slash, trailing space), `event-mapper.spec.ts` (stored payloads → same domain input as the scenario harness), scenario `20-rounded-tie-order` (order by exact speed) |
 | P8 | `ring` is the number from `entries` | §5.2, §6.1 | 5 | scenarios `09-ring-replaced-chain-late`, `28-ids-verbatim` |
 | P9 | Speed in m/min, rounded to 2 decimals | §5.2, §6.5 | 4 | `rounding.spec.ts`, scenario `01-basic` (1000.125 → 1000.13), `14-timestamp-formats` (ms precision), `19-rounding-half-up` |
 
@@ -33,7 +33,7 @@ before a task is accepted.
 | # | Brief fact | Spec | Task | Proof |
 |---|---|---|---|---|
 | F1 | ISO 8601 UTC timestamps; `clock` is the timer's own reading | §5.1, §6.3 | 2, 4 | `parseInstant` tests, scenarios `14-timestamp-formats`, `18-release-boundary-ms` |
-| F2 | Retries → same event several times | §5.1, ADR-0006 | 3, 6 | store-level dedup: `test/integration/events.int-spec.ts` (duplicate / conflict codes); scenarios `02-duplicates`, `16` and the permutation property (`test/scenarios/scenarios.spec.ts`) only show that parsing and the idempotency key are stable for re-sent copies |
+| F2 | Retries → same event several times | §5.1, ADR-0006 | 3, 6 | store-level dedup: `test/integration/events.int-spec.ts` (duplicate / conflict codes), end to end in `test/integration/results.int-spec.ts` (each fixture re-sent through `POST /events` before `GET` results); scenarios `02-duplicates`, `16` and the permutation property (`test/scenarios/scenarios.spec.ts`) only show that parsing and the idempotency key are stable for re-sent copies |
 | F3 | Arbitrary order; timer silent for hours then sends everything | ADR-0002, §6.3 | 6, 9 | permutation property, scenarios `03-race-event-last`, `16`, `17`, `22-silent-timer-burst-inferred`, simulator burst |
 | F4 | `seq` increases per timer; `timer_id`+`seq` unique | §5.1, §6.3 | 3, 4 | conflict test, clock tests, scenarios `06`, `08`, `16` (seq 0, multi-digit seqs), `17` under the permutation property |
 | F5 | Timer records every entry: before release, after, repeats, non-entered birds | §6.4 | 5 | scenarios `04`, `05`, `18`, `25-unknown-bound-boundaries` |
