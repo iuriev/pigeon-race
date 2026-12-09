@@ -276,7 +276,7 @@ Unit tests live next to code as `*.spec.ts`. Integration tests live in `test/int
 
 **Interfaces:**
 - Consumes: `computeRaceReport`, `toResults` (Task 5); `EventEntity` repository (Task 3); `loadScenarios` (Task 6).
-- Produces: `RaceContextRepository.load(raceId: string): Promise<RaceInput | null>` — `null` if no race event. Loads: the race; all races; all timer events of every timer that has an arrival with this `race_id`; all ring replacements. Payload rows are `NormalizedEvent` JSON mapped to domain types.
+- Produces: `RaceContextRepository.load(raceId: string): Promise<RaceInput | null>` — `null` if no race event. Loads: the race; all races; all timer events of every timer (loft-inference tie-break depends on other timers, §6.2); all ring replacements. Payload rows are `NormalizedEvent` JSON mapped to domain types.
 - Produces endpoints: `GET /races/:raceId/results` → `200` results array or `404 {"message":"race not found"}`; `GET /races/:raceId/report` → `RaceReport` with instants rendered as ISO strings; `GET /races` → `[{raceId, releaseAt}]` (for the UI and reviewers).
 
 - [ ] **Step 1: Write failing tests:** for every scenario fixture, POST all events (shuffled, duplicated) through HTTP, then `GET /races/{id}/results` deep-equals `expected`; unknown race → 404; race id with spaces/slash URL-encoded round-trips; report for `07-outage-check-missing` shows `pending_clock_check`.
