@@ -194,4 +194,21 @@ describe('POST /events', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'duplicate' });
   });
+
+  it('answers 400 for a 100k-level nested body', async () => {
+    const depth = 100_000;
+    const nested = '['.repeat(depth) + ']'.repeat(depth);
+    const body = `{"type":"arrival","timer_id":"T1","seq":1,"race_id":"R1","ring":"UA-1","clock":"2026-06-01T07:12:30Z","x":${nested}}`;
+    const res = await post().set('content-type', 'application/json').send(body);
+    expect(res.status).toBe(400);
+    expect(await count('events')).toBe(0);
+  });
+
+  it('accepts a 10-level nested unknown extra field', async () => {
+    const res = await post().send({
+      ...arrival,
+      x: JSON.parse('['.repeat(10) + ']'.repeat(10)),
+    });
+    expect(res.status).toBe(201);
+  });
 });
