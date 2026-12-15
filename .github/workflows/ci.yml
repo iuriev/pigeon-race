@@ -1,0 +1,36 @@
+# Added after review feedback (2026-12-15): the reviewer asked for CI to run the checks that were manual.
+# Runs the same commands as the README, on a clean GitHub runner with only Docker.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, typecheck, unit + integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose run --rm --build test
+        run: docker compose run --rm --build test
+      - name: Clean up
+        if: always()
+        run: docker compose --profile test down -v --remove-orphans
+
+  e2e:
+    name: End-to-end (fresh clone, verify.sh, persistence)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: scripts/clean-clone-check.sh
+        run: scripts/clean-clone-check.sh

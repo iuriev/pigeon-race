@@ -25,6 +25,7 @@ work breakdown: `docs/specs/001-race-results/plan.md`.
 - All tests (lint, typecheck, unit, integration): `docker compose run --rm --build test`
 - Unit tests locally: `npm test`; single file: `npm test -- <pattern>`
 - End-to-end verification: `scripts/verify.sh`; fresh-clone check: `scripts/clean-clone-check.sh`
+- CI (added after review feedback): `.github/workflows/ci.yml` runs the Docker test suite and `scripts/clean-clone-check.sh` on every push
 
 ## Testing rules
 - Tests come with the code in the same task. Assertions use exact values from the spec/brief.
