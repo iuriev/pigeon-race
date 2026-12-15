@@ -185,3 +185,11 @@ Every item was fixed in one final wave. The items:
   tests 14 s, `verify.sh` 10 s, persistence across `down`/`up`). Its README nits (detached `up`, `/races` empty
   for the first minute, fixture races left in the store) were fixed. A last re-review asked for an entered
   bird's race-less arrival in fixture 29 (it must not count as the finish); added.
+
+### 8. After review feedback (2026-12-15)
+
+Made after the submitted version (tag `submitted-for-review`, commit `400848f`), in response to the reviewer's feedback.
+No application code or test changed.
+
+- CI: GitHub Actions runs the Docker test suite and `scripts/clean-clone-check.sh` on every push and pull request.
+- README: a "Review in 5 minutes" section with the six key decisions, so the ADRs and agent roles become optional reading.

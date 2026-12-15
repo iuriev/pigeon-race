@@ -1,6 +1,37 @@
 # Pigeon Race — race results service for a pigeon club
 
+[![CI](https://github.com/iuriev/pigeon-race/actions/workflows/ci.yml/badge.svg)](https://github.com/iuriev/pigeon-race/actions/workflows/ci.yml)
+
 Test task for a Tech Lead (AI-driven development) position. The brief, verbatim: [`docs/brief.md`](docs/brief.md).
+
+> **Submitted version vs. changes after review.** The version submitted for review is the git tag
+> [`submitted-for-review`](https://github.com/iuriev/pigeon-race/tree/submitted-for-review) (commit `400848f`).
+> Everything after that tag was added **after the review feedback** on 2026-12-15: CI and the
+> [Review in 5 minutes](#review-in-5-minutes) section. No application code or test changed.
+> Full list: [Changes after review](#changes-after-review).
+
+## Review in 5 minutes
+
+*Added after review feedback (2026-12-15): the reviewer noted that 8 ADRs and 5 agent roles take long to read.*
+
+**Run it:** `docker compose up --build -d`, then open `http://localhost:8080/` (results page) and `/docs` (Swagger).
+All checks run in CI on every push ([Actions](https://github.com/iuriev/pigeon-race/actions)); locally:
+`docker compose run --rm --build test` and `scripts/verify.sh`.
+
+**Six decisions that shape the solution:**
+
+1. **Store raw events, compute results on every read.** Order of arrival cannot matter, because nothing is derived at write time.
+2. **Never reject what could become valid later.** `POST /events` is idempotent; `4xx` only for payloads that can never be valid, since timers retry forever.
+3. **Clock correction by power segments.** Each `power_on` starts a new segment; its offset comes from a judge's `clock_check`. No check yet → the bird is `pending`, never guessed.
+4. **Bird = chain of rings.** `ring_replaced` links rings; a late report fixes results retroactively.
+5. **Timer → loft is resolved explicitly or inferred, and shown.** `/report` explains which timer and which time produced each finish.
+6. **The dispute settled: "is a loft's clock tampered?"** A deviating check before any outage marks the timer `suspicious` (`/timers/{id}/integrity`); results are not altered.
+
+**Proof that results are correct:** 29 hand-computed scenarios (each also replayed shuffled and duplicated) and
+a built-in simulator that knows the true answer for every race it generates; `verify.sh` compares the service with it.
+
+**Optional reading:** the full ADRs ([`docs/adr/`](docs/adr/README.md)), the spec, and the AI process
+([`docs/ai-workflow.md`](docs/ai-workflow.md), [`.claude/agents/`](.claude/agents/)). The rest of this README is reference.
 
 ## What it does
 
@@ -201,3 +232,15 @@ Results do not change because of the tamper finding. The brief says the clock is
 - **Release check:** the `release-verifier` agent cloned the final commit and followed only this README (warm cache, arm64): `up` 11 s, tests 14 s, `verify.sh` 10 s, data survived `down`/`up`. The multi-arch claim rests on official multi-arch base images and no native addons; it was built and run only on Apple Silicon (arm64), not on amd64.
 
 Time spent: about 3 h 45 min wall clock (brief analysis, questions, spec, ADRs and plan ≈ 35 min; implementation of 12 tasks with per-task reviews, the final whole-branch review, its fix wave and release checks ≈ 3 h 10 min). Most of that time agents worked unattended; the human time went into the decisions listed in [`docs/ai-workflow.md`](docs/ai-workflow.md).
+
+## Changes after review
+
+The submitted version is tag `submitted-for-review` (`400848f`). These changes were made afterwards, in response to the
+review feedback received on 2026-12-15, and are kept in separate commits marked "after review feedback":
+
+| Feedback | Change |
+|---|---|
+| "A short overview of the key decisions in the README would make review much easier." | [Review in 5 minutes](#review-in-5-minutes) section at the top of this README. |
+| "CI should run the checks that are now run manually." | GitHub Actions workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test` job (lint, typecheck, unit and integration tests) and `e2e` job (`scripts/clean-clone-check.sh`: fresh clone, `verify.sh`, persistence across `down`/`up`), on every push and pull request. |
+
+Diff against the submitted version: [`submitted-for-review...main`](https://github.com/iuriev/pigeon-race/compare/submitted-for-review...main).
